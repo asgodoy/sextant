@@ -524,7 +524,7 @@ body.fs-open .detector{ position:static; max-height:none; } /* sticky would trap
   </div>
 </header>
 <div class="lic-banner" id="licBanner" hidden>
-  <div class="lic-row"><span><b>Open source.</b> Free software under the GNU Affero General Public License v3.0 (AGPL-3.0); source code at <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">github.com/asgodoy/sextant</a>. Commercial licences without the AGPL obligations: <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>. See the <a href="https://www.echolifesciences.com/sextant/licence/" target="_blank" rel="noopener">licence and third-party notices</a>.</span>
+  <div class="lic-row"><span><b>Open source.</b> Free software under the GNU Affero General Public License v3.0 (AGPL-3.0); source code at <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">github.com/asgodoy/sextant</a>. Commercial licences without the AGPL obligations: <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>. See the <a href="https://www.echolifesciences.com/sextant/licence/" target="_blank" rel="noopener">licence and third-party notices</a>. If you use Sextant in published work, please cite <a href="https://doi.org/10.64898/2026.11.24.768798" target="_blank" rel="noopener">doi:10.64898/2026.11.24.768798</a>.</span>
   <span class="lic-act"><details><summary>Full terms</summary><pre id="licText"></pre></details><button type="button" class="mini-btn" id="licClose">OK</button></span></div>
 </div>
 
@@ -662,7 +662,7 @@ body.fs-open .detector{ position:static; max-height:none; } /* sticky would trap
         </div>
       </details>
     </div>
-    <footer class="note">Sextant Refine <span id="ver"></span> · Echo Life Sciences · <b>Open source</b> (GNU AGPL-3.0): source code at <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">github.com/asgodoy/sextant</a>; commercial licences: <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>. Restraint library derived from GeoStd (BSD licence, Lawrence Berkeley National Laboratory). Inspect the result in a model-building program and validate it before deposition.<br>Sextant Refine was designed, validated and is maintained by Echo Life Sciences. Parts of the code were written with the assistance of Claude (Anthropic). All methods were tested against reference programs and synthetic data (see Validation in the README).</footer>
+    <footer class="note">Sextant Refine <span id="ver"></span> · Echo Life Sciences · <b>Open source</b> (GNU AGPL-3.0): source code at <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">github.com/asgodoy/sextant</a>; commercial licences: <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>. Please cite <a href="https://doi.org/10.64898/2026.11.24.768798" target="_blank" rel="noopener">doi:10.64898/2026.11.24.768798</a>. Restraint library derived from GeoStd (BSD licence, Lawrence Berkeley National Laboratory). Inspect the result in a model-building program and validate it before deposition.<br>Sextant Refine was designed, validated and is maintained by Echo Life Sciences. Parts of the code were written with the assistance of Claude (Anthropic). All methods were tested against reference programs and synthetic data (see Validation in the README).</footer>
   </aside>
   <main class="panel main">
     <div class="intro">
@@ -10042,6 +10042,7 @@ function remarkLines(o) {
   L.push('REFINEMENT.');
   L.push(`  PROGRAM     : SEXTANT REFINE ${VERSION} (GNU AGPL-3.0)`);
   L.push(`  LICENCE     : GNU AGPL-3.0, OPEN SOURCE`);
+  L.push(`  CITATION    : DOI 10.64898/2026.11.24.768798`);
   L.push(`  REFINEMENT TARGET : MAXIMUM LIKELIHOOD (AMPLITUDES)`);
   L.push(`  RESOLUTION RANGE HIGH (ANGSTROMS) : ${d.dmin.toFixed(2)}`);
   L.push(`  RESOLUTION RANGE LOW  (ANGSTROMS) : ${d.dmax.toFixed(2)}`);
@@ -15224,7 +15225,7 @@ function setStoreFromRecords(recs, hydrogens) {
   E.resOf = new Int32Array(E.store.n).fill(-1);
   E.top.residues.forEach((r, k) => { for (const i of r.atoms) E.resOf[i] = k; });
 }
-function storePdb(store) { return RF.writePDB(store || E.store, edCell(), edSpg(), ['EDITED IN SEXTANT REFINE ' + RF.VERSION + ' (GNU AGPL-3.0)', 'OPEN SOURCE: GITHUB.COM/ASGODOY/SEXTANT']); }
+function storePdb(store) { return RF.writePDB(store || E.store, edCell(), edSpg(), ['EDITED IN SEXTANT REFINE ' + RF.VERSION + ' (GNU AGPL-3.0)', 'OPEN SOURCE: GITHUB.COM/ASGODOY/SEXTANT', 'CITE: DOI 10.64898/2026.11.24.768798']); }
 function canBuild() { return !!(S.result && D.g2 && D.viewer && !S.running); }
 function resKey(r) { return r.chain + '|' + r.resSeq + '|' + (r.iCode || ' '); }
 function resLabel(r) { return `${r.resName} ${r.chain}${r.resSeq}${r.iCode && r.iCode !== ' ' ? r.iCode : ''}`; }

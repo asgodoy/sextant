@@ -7905,6 +7905,7 @@ function remarkLines(o) {
   L.push('REFINEMENT.');
   L.push(`  PROGRAM     : SEXTANT REFINE ${VERSION} (GNU AGPL-3.0)`);
   L.push(`  LICENCE     : GNU AGPL-3.0, OPEN SOURCE`);
+  L.push(`  CITATION    : DOI 10.64898/2026.11.24.768798`);
   L.push(`  REFINEMENT TARGET : MAXIMUM LIKELIHOOD (AMPLITUDES)`);
   L.push(`  RESOLUTION RANGE HIGH (ANGSTROMS) : ${d.dmin.toFixed(2)}`);
   L.push(`  RESOLUTION RANGE LOW  (ANGSTROMS) : ${d.dmax.toFixed(2)}`);

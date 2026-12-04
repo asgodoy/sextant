@@ -79,3 +79,16 @@ interfaces (`MR.createGPUBackend`, `RF.makeGPU`) and the page bridge (`window.__
 - Kernel bodies: all eight agree with the pages' CPU reference to better than 1 part in 10⁵ (CPU-thread build).
 - CUDA build: written for `nvcc`, **not yet compiled or run on a GPU** by the author (no GPU where it was written).
   `bash install.sh` compiles it and runs the same self-test on the GPU; send the output if anything fails.
+
+## Citing
+
+If you use Sextant in published work, please cite:
+
+> Godoy AS. *Sextant: open-source crystallographic software developed by an AI agent and
+> validated against experimental data.* bioRxiv 2026.11.24.768798 (2026).
+> doi:[10.64898/2026.11.24.768798](https://doi.org/10.64898/2026.11.24.768798)
+
+## Licence
+
+Free software under the GNU Affero General Public License v3.0; see `LICENSE` at the root of
+the repository. Commercial licences without the AGPL obligations: licences@echolifesciences.com

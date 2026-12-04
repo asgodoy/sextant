@@ -51,3 +51,16 @@ campaign in well under an hour. The page's Z-map step can run on the GPU (WebGPU
 ## Updating
 
 Replace `pages/events.html` with a new Sextant Events release and run `node build-core.js`.
+
+## Citing
+
+If you use Sextant in published work, please cite:
+
+> Godoy AS. *Sextant: open-source crystallographic software developed by an AI agent and
+> validated against experimental data.* bioRxiv 2026.11.24.768798 (2026).
+> doi:[10.64898/2026.11.24.768798](https://doi.org/10.64898/2026.11.24.768798)
+
+## Licence
+
+Free software under the GNU Affero General Public License v3.0; see `LICENSE` at the root of
+the repository. Commercial licences without the AGPL obligations: licences@echolifesciences.com

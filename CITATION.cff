@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use Sextant in published work, please cite the preprint below."
+title: Sextant
+abstract: >-
+  Open-source macromolecular crystallography suite — data processing, molecular
+  replacement, automated model building, refinement, phasing, ligand discovery and
+  batch analysis — written and iteratively extended by a large-language-model agent
+  and validated against experimental data.
+type: software
+authors:
+  - family-names: Godoy
+    given-names: Andre Schutzer
+    affiliation: "São Carlos Institute of Physics, University of São Paulo, São Carlos, SP, Brazil"
+    email: andregodoy@ifsc.usp.br
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/asgodoy/sextant"
+keywords:
+  - macromolecular crystallography
+  - molecular replacement
+  - refinement
+  - fragment screening
+  - electron density
+  - AI agent
+preferred-citation:
+  type: article
+  title: "Sextant: open-source crystallographic software developed by an AI agent and validated against experimental data"
+  authors:
+    - family-names: Godoy
+      given-names: Andre Schutzer
+      affiliation: "São Carlos Institute of Physics, University of São Paulo, São Carlos, SP, Brazil"
+  journal: bioRxiv
+  year: 2026
+  month: 11
+  doi: 10.64898/2026.11.24.768798
+  url: "https://www.biorxiv.org/content/10.64898/2026.11.24.768798v1"
+  notes: Preprint

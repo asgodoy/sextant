@@ -60,5 +60,24 @@ Third-party components and data carry their own terms; see `THIRD_PARTY_NOTICES.
 
 ## Citing
 
-A manuscript describing Sextant and its validation against experimental data is in
-preparation. Until it appears, please cite this repository.
+If you use Sextant in published work, please cite:
+
+> Godoy AS. *Sextant: open-source crystallographic software developed by an AI agent and
+> validated against experimental data.* bioRxiv 2026.11.24.768798 (2026).
+> doi:[10.64898/2026.11.24.768798](https://doi.org/10.64898/2026.11.24.768798)
+
+```bibtex
+@article{sextant2026,
+  author  = {Godoy, Andre Schutzer},
+  title   = {Sextant: open-source crystallographic software developed by an AI agent
+             and validated against experimental data},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.11.24.768798},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.11.24.768798v1}
+}
+```
+
+`CITATION.cff` carries the same reference in machine-readable form, so GitHub's
+"Cite this repository" button and most reference managers pick it up automatically.
+Files written by Sextant — PDB, mmCIF and MTZ — carry the DOI in their headers.
