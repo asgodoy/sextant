@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+/* Sextant Events, command line. The same analysis as the Sextant Events page (EV.analyse, evcore, ligcore), run by Node
+ * with worker threads instead of Web Workers. No browser, no GPU required.
+ *   sextant-events --dir CAMPAIGN [--ligands LIBRARY] [--out DIR] [--preset standard|weak|veryweak] [--workers N] ...
+ * CAMPAIGN holds one sub-folder per data set with the refined apo model (.pdb) and its map coefficients (.mtz, or a
+ * PDB -sf.cif), and optionally the soaked compound (.cif restraints, .sdf/.mol, or a ligand .pdb). */
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib');
+const { EV, MR, SXFIG, SFCIF } = require('../lib/core.js');
+const { Pool } = require('../lib/pool.js');
+const CLI_VERSION = '0.1.0';
+
+// ------------------------------------------------------------------ options
+const argv = process.argv.slice(2), opt = {};
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (!a.startsWith('--')) { (opt._ = opt._ || []).push(a); continue; }
+  const k = a.slice(2), nx = argv[i + 1];
+  if (nx == null || nx.startsWith('--')) opt[k] = true; else { opt[k] = nx; i++; }
+}
+if (opt.version) { console.log(`sextant-events ${CLI_VERSION} (Sextant Events ${EV.VERSION})`); process.exit(0); }
+if (opt.help || !opt.dir) {
+  console.log(`Sextant Events ${EV.VERSION} — command line ${CLI_VERSION}
+Pan-dataset density analysis (PanDDA-style) of a fragment campaign: Z-maps, events, BDC, event maps and ligand fits.
+
+  sextant-events --dir CAMPAIGN [options]
+
+  --dir DIR            campaign folder: one sub-folder per data set (refined apo .pdb + .mtz or -sf.cif; ligand optional)
+  --ligands PATH       ligand library (folder or file: .cif / .sdf / .mol / .pdb); matched to data sets by file name;
+                       a single ligand is used for every data set without its own
+  --out DIR            output folder (default: <dir>_events)
+  --job NAME           job name (default: the campaign folder name)
+  --preset P           standard | weak | veryweak (default standard)
+  --zcut X --zpeak X --vmin X     event thresholds (override the preset)
+  --apo-pattern RE     data sets whose name matches are apo (default "apo"); --apo-only uses only those as ground state
+  --apo-list FILE      names of the apo data sets, one per line
+  --no-fit             do not fit ligands;  --fit-top N (default 6) events fitted per data set
+  --max-events N       events kept per data set (default 20)
+  --maps all|top N|none  CCP4 event and Z maps written (default: all events up to 300, else the top 100)
+  --figure N           PDF figure of the N best events (default 200; 0 = none)
+  --workers N          worker threads (default: CPU cores − 1)
+  --limit N            only the first N data sets (tests)
+  --quiet              less output`);
+  process.exit(opt.dir ? 0 : 1);
+}
+
+const t0 = Date.now();
+const dir = path.resolve(opt.dir);
+const out = path.resolve(opt.out || dir.replace(/[\\/]+$/, '') + '_events');
+const job = opt.job || path.basename(dir);
+const nW = Math.max(1, parseInt(opt.workers, 10) || Math.max(1, os.cpus().length - 1));
+const quiet = !!opt.quiet;
+const log = (m) => { const s = `[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)} s] ${m}`; console.log(s); LOG.push(s); };
+const LOG = [];
+fs.mkdirSync(out, { recursive: true });
+
+// ------------------------------------------------------------------ the campaign folder (same choices as the page)
+const extOf = (n) => (n.toLowerCase().match(/\.([a-z0-9]+)(\.gz)?$/) || [])[1] || '';
+function pick(arr, pref) {
+  const lo = (f) => f.toLowerCase();
+  return arr.find((f) => lo(f) === pref) || arr.find((f) => /dimple/.test(lo(f)) && !/ligand|pandda|ensemble/.test(lo(f)))
+    || arr.find((f) => /refine|final/.test(lo(f)) && !/ligand|pandda|ensemble|original|scaled|merged/.test(lo(f)))
+    || arr.filter((f) => !/original|scaled|merged|ligand|pandda|ensemble|unmerged/.test(lo(f))).sort((a, b) => a.length - b.length)[0]
+    || arr.slice().sort((a, b) => a.length - b.length)[0];
+}
+function readMaybeGz(p) { let b = fs.readFileSync(p); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return b; }
+function mtzBuffer(p) {
+  const b = readMaybeGz(p), u8 = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  if (u8[0] === 0x4d && u8[1] === 0x54 && u8[2] === 0x5a) return u8.slice().buffer;
+  const c = SFCIF.convert(u8.slice().buffer, path.basename(p).replace(/\.gz$/i, ''));
+  if (!c) throw new Error(path.basename(p) + ' is neither an MTZ nor a structure-factor mmCIF');
+  return c.buffer;
+}
+function parseLig(file) { try { return EV.parseLigand(path.basename(file).replace(/\.gz$/i, ''), readMaybeGz(file).toString('utf8')); } catch (e) { return null; } }
+
+const ds = [];
+const subs = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+for (const s of subs) {
+  const files = fs.readdirSync(path.join(dir, s)).filter((f) => fs.statSync(path.join(dir, s, f)).isFile());
+  const mtz = files.filter((f) => extOf(f) === 'mtz' || /(-sf|_sf)\.cif(\.gz)?$/i.test(f)), pdb = files.filter((f) => ['pdb', 'ent'].includes(extOf(f)));
+  if (!mtz.length || !pdb.length) continue;
+  const apo = { mtz: pick(mtz, 'dimple.mtz'), pdb: pick(pdb, 'dimple.pdb') };
+  const lo = (f) => f.toLowerCase();
+  const ligs = files.filter((f) => { const e = extOf(f), nm = lo(f); if (f === apo.pdb || f === apo.mtz) return false; if (['sdf', 'mol', 'sd', 'mdl'].includes(e)) return true; if (e === 'cif') return !/-sf\.cif$|_sf\.cif$/.test(nm); if (e === 'pdb') return /lig|^[a-z]{0,4}\d/.test(nm) || fs.statSync(path.join(dir, s, f)).size < 60000; return false; })
+    .sort((a, b) => { const rank = (f) => { const e = extOf(f), nm = lo(f); return e === 'cif' ? 0 : ['sdf', 'mol', 'sd', 'mdl'].includes(e) ? 1 : /lig/.test(nm) ? 2 : 3; }; return rank(a) - rank(b) || a.length - b.length; });
+  const pdbText = fs.readFileSync(path.join(dir, s, apo.pdb), 'utf8');
+  let own = null; for (const f of ligs) { own = parseLig(path.join(dir, s, f)); if (own) break; }
+  const mtzPath = path.join(dir, s, apo.mtz);
+  ds.push({ name: s, pdbText, header: (() => { try { return EV.pdbHeader(pdbText); } catch (e) { return {}; } })(), getMtz: async () => mtzBuffer(mtzPath), ligand: own, ligSource: own ? 'folder' : '', files: apo });
+}
+if (!ds.length) { console.error(`No sub-folder of ${dir} has both a .pdb and an .mtz.`); process.exit(1); }
+// ligand library
+if (opt.ligands) {
+  const L = path.resolve(opt.ligands), lib = [];
+  const list = fs.statSync(L).isDirectory() ? fs.readdirSync(L).map((f) => path.join(L, f)) : [L];
+  for (const f of list) { if (!['cif', 'sdf', 'mol', 'sd', 'mdl', 'pdb'].includes(extOf(f))) continue; const l = parseLig(f); if (l) lib.push({ stem: path.basename(f).replace(/\.(gz)$/i, '').replace(/\.[^.]+$/, '').toLowerCase(), lig: l }); }
+  const single = lib.length === 1 ? lib[0] : null;
+  for (const d of ds) {
+    if (d.ligand) continue; const name = d.name.toLowerCase();
+    const m = lib.find((x) => x.stem === name) || lib.find((x) => x.stem.length >= 4 && name.includes(x.stem)) || lib.find((x) => name.length >= 4 && x.stem.includes(name));
+    if (m) { d.ligand = m.lig; d.ligSource = 'library'; } else if (single) { d.ligand = single.lig; d.ligSource = 'single'; }
+  }
+  log(`Ligand library: ${lib.length} compound${lib.length === 1 ? '' : 's'} from ${opt.ligands}.`);
+}
+if (opt.limit) ds.splice(parseInt(opt.limit, 10));
+log(`Sextant Events ${EV.VERSION} (command line ${CLI_VERSION}) · ${ds.length} data sets in ${dir} · ${ds.filter((d) => d.ligand).length} with a ligand · ${nW} worker threads`);
+
+// ------------------------------------------------------------------ runner: worker threads
+const pool = new Pool(nW);
+const runner = {
+  sample: (j) => pool.run(j),
+  // the Z-maps of a batch, split over the workers; the maps are put once in shared memory
+  zmaps: async (j) => {
+    const shared = j.maps.map((m) => { const sab = new SharedArrayBuffer(m.byteLength); new Float32Array(sab).set(m); return sab; });
+    const nT = j.tests.length, per = Math.ceil(nT / nW), parts = [];
+    for (let a = 0; a < nT; a += per) {
+      const tests = j.tests.slice(a, a + per), comps = j.comps.slice(a * j.K, (a + tests.length) * j.K);
+      parts.push(pool.run({ kind: 'zslice', maps: shared, nPts: j.nPts, tests, comps, K: j.K, sig: j.sig, trim: j.trim }));
+    }
+    const rs = await Promise.all(parts);
+    return { Z: rs.flatMap((r) => r.Z), M: rs.flatMap((r) => r.M), backend: `CPU (${nW} threads)` };
+  },
+  fit: opt['no-fit'] ? null : (j) => pool.run(j),
+};
+const ROWS = new Map(ds.map((d) => [d.name, { name: d.name, header: d.header, status: 'queued' }]));
+let lastStage = '';
+const ui = {
+  log: (m) => log(m),
+  stage: (s) => { if (!quiet && s !== lastStage) { lastStage = s; process.stdout.write(`\r  ${s}`.slice(0, 160).padEnd(120) + '\r'); } },
+  dataset: (name, p) => {
+    const r = ROWS.get(name); if (!r) return;
+    if (p.ligUpdate) { for (const u of p.ligUpdate) { const e = (r.events || []).find((x) => x.idx === u.idx); if (e) { e.lig = u.lig; e.ligError = u.ligError; } } p = Object.assign({}, p); delete p.ligUpdate; }
+    Object.assign(r, p);
+  },
+};
+
+const opts = { preset: opt.preset || 'standard', fitLigands: !opt['no-fit'] };
+if (opt.site) { opts.siteCentre = String(opt.site).split(',').map(Number); opts.siteRadius = Number(opt['site-radius'] || 3); opts.siteName = opt['site-name'] || 'site'; }
+for (const k of ['zcut', 'zpeak', 'vmin', 'K', 'spacing', 'maxRes', 'maxRfree', 'boxRadius']) if (opt[k] != null) opts[k] = +opt[k];
+if (opt['fit-top']) opts.fitTop = +opt['fit-top'];
+if (opt['max-events']) opts.maxEvents = +opt['max-events'];
+if (opt['apo-pattern']) opts.apoPattern = opt['apo-pattern'];
+if (opt['apo-only']) opts.apoOnly = true;
+if (opt['apo-list']) opts.apoList = fs.readFileSync(opt['apo-list'], 'utf8').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+// ------------------------------------------------------------------ outputs (same files as the page's export)
+const f2 = (v, d = 2) => (v == null || !isFinite(v) ? '—' : (+v).toFixed(d));
+const safeName = (s) => String(s || 'job').replace(/[^A-Za-z0-9._-]+/g, '_');
+function eventMapData(box, bdc) {
+  const x = box.data[0], mu = box.data[1], n = x.length, o = new Float32Array(n), s = 1 / (1 - Math.min(0.95, bdc));
+  for (let i = 0; i < n; i++) o[i] = box.inMask[i] ? (x[i] - bdc * mu[i]) / 1000 * s : 0;
+  return o;
+}
+function ccp4(box, data) {
+  const n = box.n, h = box.h, start = box.origin.map((v) => Math.round(v / h)), N = n.map((v) => v * 3);
+  const head = new ArrayBuffer(1024), I = new Int32Array(head), F = new Float32Array(head);
+  let mn = Infinity, mx = -Infinity, s = 0, s2 = 0; for (const v of data) { mn = Math.min(mn, v); mx = Math.max(mx, v); s += v; s2 += v * v; }
+  I.set([n[0], n[1], n[2], 2, start[0], start[1], start[2], N[0], N[1], N[2]], 0);
+  F.set([N[0] * h, N[1] * h, N[2] * h, 90, 90, 90], 10); I.set([1, 2, 3], 16); F.set([mn, mx, s / data.length], 19); I[22] = 1; I[23] = 0;
+  const enc = new TextEncoder();
+  new Uint8Array(head).set(enc.encode('MAP '), 52 * 4); new Uint8Array(head).set([0x44, 0x41, 0, 0], 53 * 4); F[54] = Math.sqrt(Math.max(0, s2 / data.length - (s / data.length) ** 2)); I[55] = 1;
+  new Uint8Array(head).set(enc.encode(('Sextant Events ' + EV.VERSION).padEnd(80).slice(0, 80)), 56 * 4);
+  const o = new Uint8Array(1024 + 4 * data.length); o.set(new Uint8Array(head), 0); o.set(new Uint8Array(Float32Array.from(data).buffer), 1024); return o;
+}
+function csvLine(a) { return a.map((v) => { if (v == null || (typeof v === 'number' && !isFinite(v))) return ''; const s = typeof v === 'number' ? String(+v.toFixed(4)) : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }
+
+(async () => {
+  let res;
+  try { res = await EV.analyse(ds, opts, runner, ui); }
+  catch (e) { console.error('\nAnalysis failed: ' + (e && e.message || e)); pool.close(); process.exit(2); }
+  if (!quiet) process.stdout.write(''.padEnd(120) + '\r');
+  const all = res.events.slice().sort((a, b) => b.score - a.score);
+  const byName = new Map(ds.map((d) => [d.name, d]));
+  // aligned models (reference frame)
+  const aligned = new Map();
+  for (const [name, r] of ROWS) if (r.T) aligned.set(name, EV.alignedPdb(byName.get(name).pdbText, { global: r.T }));
+  // events.csv
+  const head = ['dtag', 'event_idx', 'site_idx', 'score', 'z_peak', 'z_mean', 'cluster_volume_A3', '1-BDC', 'bdc_used', 'local_cc', 'global_cc', 'x', 'y', 'z', 'nearest_residue', 'distance_A', 'fraction_on_model', 'resolution_A', 'rfree', 'map_cc', 'noise_frac_z3', 'ligand', 'ligand_fit', 'ligand_rscc', 'ligand_frac_in_density', 'ligand_z_mean', 'ligand_z_min', 'ligand_clashes', 'ligand_bdc'];
+  const L = [head.join(',')];
+  for (const e of all) { const r = ROWS.get(e.dtag) || {}, d = byName.get(e.dtag) || {}; L.push(csvLine([e.dtag, e.idx, e.site, e.score, e.peak, e.zmean, e.vol, 1 - e.bdc, e.bdc, e.ccLocal, e.ccGlobal, e.centroid[0], e.centroid[1], e.centroid[2], e.near, e.nearDist, e.onProtein, r.header && r.header.dmin, r.header && r.header.rfree, r.ccMean, r.zstats && r.zstats.frac3, e.lig ? e.lig.code : (d.ligand ? d.ligand.code : ''), e.lig && e.lig.fit, e.lig && e.lig.rscc, e.lig && e.lig.fracIn, e.lig && e.lig.zMean, e.lig && e.lig.zMin, e.lig && e.lig.nClash, e.lig && e.lig.bdc])); }
+  fs.writeFileSync(path.join(out, 'events.csv'), L.join('\n') + '\n');
+  // sites.csv and datasets.csv
+  fs.writeFileSync(path.join(out, 'sites.csv'), ['site_idx,n_datasets,n_apo_datasets,fraction_of_datasets,n_events,x,y,z,nearest'].concat(res.sites.map((s) => csvLine([s.id, s.nDatasets, s.nApo, s.fracDatasets, s.nEvents, s.centre[0], s.centre[1], s.centre[2], s.near]))).join('\n') + '\n');
+  fs.writeFileSync(path.join(out, 'datasets.csv'), ['dtag,status,reason,resolution_A,rfree,shell_A,ca_rmsd_A,B_to_reference,map_sigma,mean_cc_to_ground_state,n_events,ligand,ligand_source'].concat([...ROWS.values()].map((r) => { const d = byName.get(r.name); return csvLine([r.name, r.status, r.reason, r.header && r.header.dmin, r.header && r.header.rfree, r.shell, r.rmsd, r.B, r.sigma, r.ccMean, (r.events || []).length, d.ligand ? d.ligand.code : '', d.ligSource]); })).join('\n') + '\n');
+  // maps, ligands
+  const mapsMode = String(opt.maps || 'auto');
+  const topN = mapsMode.startsWith('top') ? parseInt(mapsMode.split(/\s+/)[1] || opt._ && opt._[0], 10) || 100 : 100;
+  const writeAll = mapsMode === 'all' || (mapsMode === 'auto' && all.length <= 300);
+  const top = new Set(all.slice(0, topN));
+  let nMaps = 0, nLig = 0;
+  for (const e of all) {
+    const dd = path.join(out, e.dtag); fs.mkdirSync(dd, { recursive: true });
+    const d = byName.get(e.dtag);
+    if (aligned.has(e.dtag) && !fs.existsSync(path.join(dd, e.dtag + '_aligned.pdb'))) fs.writeFileSync(path.join(dd, e.dtag + '_aligned.pdb'), aligned.get(e.dtag));
+    if (mapsMode !== 'none' && (writeAll || top.has(e)) && e.box) {
+      fs.writeFileSync(path.join(dd, `${e.dtag}-event_${e.idx}_1-BDC_${(1 - e.bdc).toFixed(2)}_map.ccp4`), ccp4(e.box, eventMapData(e.box, e.bdc)));
+      fs.writeFileSync(path.join(dd, `${e.dtag}-event_${e.idx}_z_map.ccp4`), ccp4(e.box, Float32Array.from(e.box.data[2], (q, i) => (e.box.inMask[i] ? q / 1000 : 0))));
+      nMaps++;
+    }
+    if (e.lig && d.ligand && d.ligand.n * 3 === e.lig.xyz.length) {
+      const lp = EV.ligandPdb(d.ligand, e.lig, 'L');
+      fs.writeFileSync(path.join(dd, `${e.dtag}-event_${e.idx}_${safeName(e.lig.code)}_ligand.pdb`), `REMARK   3 Sextant Events ${EV.VERSION}: ligand ${e.lig.code} fitted in event ${e.idx} of ${e.dtag}; fit ${f2(e.lig.fit)}, RSCC ${f2(e.lig.rscc)}\n` + lp);
+      if (aligned.has(e.dtag)) fs.writeFileSync(path.join(dd, `${e.dtag}-event_${e.idx}_${safeName(e.lig.code)}_model.pdb`), `REMARK   3 Sextant Events ${EV.VERSION}: ${e.dtag} event ${e.idx}, ligand ${e.lig.code} fitted in the event map (BDC ${f2(e.lig.bdc)}), fit ${f2(e.lig.fit)}, RSCC ${f2(e.lig.rscc)}\n` + aligned.get(e.dtag).split('\n').filter((l) => !/^END\s*$/.test(l)).join('\n') + '\n' + lp);
+      nLig++;
+    }
+  }
+  // figure
+  const nFig = opt.figure != null ? parseInt(opt.figure, 10) : 200;
+  if (nFig > 0 && all.length) {
+    const WAT = ['HOH', 'WAT', 'H2O', 'DOD'], items = [], atomCache = new Map();
+    for (const e of all) {
+      if (items.length >= nFig) break; if (!e.box) continue;
+      const box = e.box, data = eventMapData(box, e.bdc), d = byName.get(e.dtag);
+      let s1 = 0, s2 = 0, m = 0; for (let i = 0; i < data.length; i++) if (box.inMask[i]) { s1 += data[i]; s2 += data[i] * data[i]; m++; }
+      const sd = m > 1 ? Math.sqrt(Math.max(1e-12, s2 / m - (s1 / m) ** 2)) : 1;
+      if (!atomCache.has(e.dtag) && aligned.has(e.dtag)) atomCache.set(e.dtag, EV.parseAtoms(aligned.get(e.dtag)));
+      const c = e.centroid, atoms = (atomCache.get(e.dtag) || []).filter((a) => !WAT.includes(a.resName) && Math.abs(a.p[0] - c[0]) < 11 && Math.abs(a.p[1] - c[1]) < 11 && Math.abs(a.p[2] - c[2]) < 11);
+      const lg = d.ligand, Lg = e.lig && lg && lg.n * 3 === e.lig.xyz.length ? { xyz: Array.from({ length: lg.n }, (_, i) => [e.lig.xyz[3 * i], e.lig.xyz[3 * i + 1], e.lig.xyz[3 * i + 2]]), els: lg.atoms.map((a) => a.el), bonds: lg.bonds } : null;
+      items.push({ title: `#${items.length + 1} · ${e.dtag} · event ${e.idx}`, sub: (Lg ? `${e.lig.code || lg.code || 'ligand'} · fit ${f2(e.lig.fit)} · RSCC ${f2(e.lig.rscc)}` : 'no ligand fitted') + (e.near ? ` · ${e.near}` : ''),
+        footer: `score ${f2(e.score, 1)} · Z ${f2(e.peak, 1)} · 1−BDC ${f2(1 - e.bdc)}`, sample: SXFIG.boxSampler(box, data, 1 / sd), levels: [1.5, 2.5], ligand: Lg, atoms, centre: e.centroid });
+    }
+    const pages = SXFIG.layout(items, { title: `${job} · events ranked by score`, subtitle: `Event maps (BDC-corrected) at 1.5 / 2.5 σ on the plane of the fitted ligand, ±1 Å slab · ${items.length} of ${all.length} events · Sextant Events ${EV.VERSION}` });
+    fs.writeFileSync(path.join(out, `${safeName(job)}_events_figure.pdf`), Buffer.from(SXFIG.pdf(pages, { title: job + ' events', producer: 'Sextant Events ' + EV.VERSION })));
+  }
+  // Sextant Events restore file: open it in the Sextant Events page with "Restore job" (all events, maps and fits)
+  if (opt['no-sextant'] == null) {
+    const encT = new TextEncoder();
+    const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc32 = (u8) => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const packBox = (b) => {
+      const head = encT.encode(JSON.stringify({ origin: b.origin, n: b.n, h: b.h })), hl = (head.length + 3) & ~3, tot = b.n[0] * b.n[1] * b.n[2], pad2 = (2 * tot + 3) & ~3;
+      const buf = new ArrayBuffer(8 + hl + 3 * pad2 + tot), dv = new DataView(buf), u8 = new Uint8Array(buf);
+      dv.setUint32(0, 0x53455631, true); dv.setUint32(4, head.length, true); u8.set(head, 8);
+      b.data.forEach((a, i) => new Int16Array(buf, 8 + hl + i * pad2, tot).set(a)); new Uint8Array(buf, 8 + hl + 3 * pad2, tot).set(b.inMask);
+      return new Uint8Array(buf);
+    };
+    const files = [];
+    const ROW_FIELDS = ['name', 'header', 'sel', 'status', 'reason', 'shell', 'rmsd', 'B', 'sigma', 'ccMean', 'nComp', 'comps', 'zstats', 'T'];
+    const ligs = new Map();
+    const rowsOut = [...ROWS.values()].map((r) => {
+      const d = byName.get(r.name) || {}; const o = {}; ROW_FIELDS.forEach((k) => (o[k] = r[k] === undefined ? (k === 'sel' ? true : null) : r[k]));
+      o.ligand = d.ligand || null; o.ligSource = d.ligand ? (opt.ligands ? 'file' : 'folder') : '';
+      if (d.ligand && !ligs.has(d.ligand.code)) ligs.set(d.ligand.code, { stem: d.ligand.code, lig: d.ligand });
+      o.refine = null; o.events = (r.events || []).map((e) => { const x = Object.assign({}, e); delete x.box; delete x.members; x.mark = x.mark || ''; return x; });
+      return o;
+    });
+    const pjob = { format: 'sextant-events-job', version: EV.VERSION, name: job, exported: new Date().toISOString(), settings: res.opts,
+      results: { sites: res.sites, ref: res.ref, opts: res.opts, shells: res.shells, grid: res.grid ? { n: res.grid.n, h: res.grid.h, P: res.grid.P, origin: res.grid.origin } : null, elapsed: res.elapsed },
+      log: LOG, elapsed: res.elapsed, ligands: [...ligs.values()], onlyRefined: false, rows: rowsOut };
+    files.push({ name: 'sextant-events-job.json', data: encT.encode(JSON.stringify(pjob)) });
+    files.push({ name: 'events.csv', data: fs.readFileSync(path.join(out, 'events.csv')) });
+    for (const [name, txt] of aligned) if ((ROWS.get(name).events || []).length) files.push({ name: `${name}/${name}_aligned.pdb`, data: encT.encode(txt) });
+    for (const e of all) if (e.box) files.push({ name: `boxes/${e.dtag}__${e.idx}.sxb`, data: packBox(e.box) });
+    files.push({ name: 'README.txt', data: encT.encode(`Sextant Events job (command line, Sextant Events ${EV.VERSION}).\nOpen the Sextant Events page and use "Restore job" with this .zip: every data set, event, event map, Z-map and ligand fit is shown as if the analysis had run in the page.\n`) });
+    const parts = [], central = []; let off = 0; const dd = new Date(), dt = ((dd.getFullYear() - 1980) << 9) | ((dd.getMonth() + 1) << 5) | dd.getDate(), tm = (dd.getHours() << 11) | (dd.getMinutes() << 5) | (dd.getSeconds() >> 1);
+    for (const f of files) {
+      const nm = encT.encode(f.name), data = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data), crc = crc32(data), sz = data.length, lh = Buffer.alloc(30);
+      lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(0, 8); lh.writeUInt16LE(tm, 10); lh.writeUInt16LE(dt, 12); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(sz, 18); lh.writeUInt32LE(sz, 22); lh.writeUInt16LE(nm.length, 26); lh.writeUInt16LE(0, 28);
+      parts.push(lh, Buffer.from(nm), Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+      const ch = Buffer.alloc(46);
+      ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(0, 10); ch.writeUInt16LE(tm, 12); ch.writeUInt16LE(dt, 14); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(sz, 20); ch.writeUInt32LE(sz, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(off, 42);
+      central.push(ch, Buffer.from(nm)); off += 30 + nm.length + sz;
+    }
+    const cs = central.reduce((a, b) => a + b.length, 0), end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cs, 12); end.writeUInt32LE(off, 16);
+    const zipName = `${safeName(job)}_sextant-events.zip`;
+    fs.writeFileSync(path.join(out, zipName), Buffer.concat([...parts, ...central, end]));
+    log(`Wrote ${zipName}: open it in Sextant Events with "Restore job" (${all.length} events, ${all.filter((e) => e.box).length} map boxes).`);
+  }
+  // job record (no map boxes) and log
+  const strip = (e) => { const o = Object.assign({}, e); delete o.box; delete o.members; return o; };
+  const record = { format: 'sextant-events-job', version: EV.VERSION, cli: CLI_VERSION, name: job, created: new Date().toISOString(), settings: res.opts, ref: res.ref, shells: res.shells, sites: res.sites, elapsed_s: (Date.now() - t0) / 1000, analysis_s: res.elapsed, workers: nW, host: { cpus: os.cpus().length, cpu: os.cpus()[0] && os.cpus()[0].model, mem_GB: +(os.totalmem() / 1e9).toFixed(1), node: process.version },
+    datasets: [...ROWS.values()].map((r) => ({ name: r.name, status: r.status, reason: r.reason || '', header: r.header, shell: r.shell, rmsd: r.rmsd, B: r.B, sigma: r.sigma, ccMean: r.ccMean, comps: r.comps, zstats: r.zstats, T: r.T, events: (r.events || []).map(strip) })) };
+  fs.writeFileSync(path.join(out, 'sextant-events-job.json'), JSON.stringify(record));
+  fs.writeFileSync(path.join(out, 'sextant-events.log'), LOG.join('\n') + '\n');
+  log(`Wrote ${out}: events.csv (${all.length} events), sites.csv (${res.sites.length} sites), datasets.csv, ${nMaps} event/Z map pairs, ${nLig} ligand fits${nFig > 0 ? ', figure PDF' : ''}. Total ${((Date.now() - t0) / 60000).toFixed(1)} min.`);
+  pool.close();
+})();

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sextant licence · Echo Life Sciences</title>
+<meta name="description" content="Sextant is free and open-source software under the GNU Affero General Public License v3.0. Licence terms, commercial licences and third-party notices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --forest: #0A3D32; --teal: #1A7A63; --teal-light: #2A9A7E; --sage: #E8F3EF; --sage-mid: #C8DDD7;
+  --white: #FFFFFF; --off-white: #F7FAF9; --ink: #0D1F1A; --muted: #4A6B62; --border: #C0D4CE;
+  --amber: #D98A12;
+  --serif: 'DM Serif Display', Georgia, serif; --sans: 'DM Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background: var(--white); color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--teal); }
+
+/* NAV (same as the homepage) */
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; height: 64px; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.nav-logo { font-family: var(--serif); font-size: 18px; color: var(--forest); letter-spacing: -0.01em; text-decoration: none; }
+.nav-logo span { color: var(--teal); }
+.nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+.nav-links a { font-size: 14px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.nav-links a:hover { color: var(--forest); }
+.nav-links a.active { color: var(--forest); font-weight: 500; border-bottom: 2px solid var(--teal); padding-bottom: 2px; }
+.nav-cta { background: var(--forest); color: var(--white) !important; padding: 8px 18px; border-radius: 4px; font-size: 13px !important; font-weight: 500 !important; }
+.nav-cta:hover { background: var(--teal) !important; }
+
+/* HERO */
+.hero { padding: 120px 5vw 70px; background: var(--off-white); border-bottom: 1px solid var(--border); }
+.hero-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 4rem; align-items: start; }
+.hero-label { font-size: 12px; letter-spacing: 0.12em; color: var(--teal); font-weight: 500; margin-bottom: 1.25rem; text-transform: uppercase; }
+.hero-title { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.4rem); color: var(--forest); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+.hero-sub { font-size: 17px; color: var(--muted); max-width: 52ch; line-height: 1.65; margin-bottom: 2rem; }
+.hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.btn-primary { background: var(--forest); color: var(--white); padding: 12px 24px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500; transition: background 0.2s; display: inline-block; }
+.btn-primary:hover { background: var(--teal); }
+.btn-ghost { color: var(--forest); padding: 12px 24px; border-radius: 4px; text-decoration: none; font-size: 14px; border: 1px solid var(--sage-mid); transition: border-color 0.2s, background 0.2s; display: inline-block; }
+.btn-ghost:hover { border-color: var(--teal); background: var(--sage); }
+.hero-badges { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.badge { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--white); border: 1px solid var(--border); border-radius: 3px; font-size: 12px; color: var(--muted); }
+.badge-dot { width: 7px; height: 7px; background: var(--teal-light); border-radius: 50%; }
+
+/* licence card */
+.licence { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 1.75rem; }
+.licence h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--forest); margin-bottom: 1rem; }
+.lic-row { display: grid; grid-template-columns: 96px 1fr; gap: 1rem; padding: 0.9rem 0; border-top: 1px solid var(--sage-mid); font-size: 14px; color: var(--muted); line-height: 1.6; }
+.lic-row:first-of-type { border-top: none; padding-top: 0; }
+.lic-k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); font-weight: 500; padding-top: 3px; }
+.lic-row a { color: var(--forest); font-weight: 500; text-decoration: none; }
+.lic-row a:hover { text-decoration: underline; }
+.lic-row code { font-family: var(--mono); font-size: 12.5px; background: var(--sage); padding: 1px 6px; border-radius: 3px; color: var(--forest); }
+
+/* SECTIONS */
+section { padding: 80px 5vw; }
+.section-inner { max-width: 1200px; margin: 0 auto; }
+.section-tag { font-size: 11px; letter-spacing: 0.14em; color: var(--teal); font-weight: 500; text-transform: uppercase; margin-bottom: 1rem; }
+.section-title { font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.6rem); color: var(--forest); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 1rem; }
+.section-sub { font-size: 16px; color: var(--muted); max-width: 62ch; line-height: 1.7; }
+
+/* 01 pipeline feature */
+.feature { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--sage-mid); border: 1px solid var(--sage-mid); border-radius: 6px; overflow: hidden; }
+.feature > div { background: var(--white); padding: 2.5rem; }
+.feature .steps { background: var(--forest); color: var(--white); }
+.feature h3 { font-family: var(--serif); font-size: 1.6rem; color: var(--forest); margin-bottom: 0.5rem; }
+.ver { font-family: var(--mono); font-size: 12px; color: var(--teal); background: var(--sage); padding: 2px 8px; border-radius: 3px; vertical-align: middle; }
+.feature p { font-size: 14.5px; color: var(--muted); line-height: 1.65; margin-bottom: 1rem; }
+.feature ul { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.5rem; }
+.feature li { font-size: 13.5px; color: var(--muted); padding-left: 1rem; position: relative; }
+.feature li::before { content: ''; position: absolute; left: 0; top: 10px; width: 4px; height: 1px; background: var(--teal); }
+.flow { display: flex; flex-direction: column; gap: 0; }
+.flow-step { display: grid; grid-template-columns: 34px 1fr; gap: 0.9rem; padding: 0.85rem 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.flow-step:first-child { border-top: none; padding-top: 0; }
+.flow-n { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,0.4); padding-top: 3px; }
+.flow-name { font-size: 14px; font-weight: 500; color: var(--white); }
+.flow-desc { font-size: 12.5px; color: rgba(255,255,255,0.55); line-height: 1.5; }
+.flow-gate { display: inline-block; margin-top: 4px; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); }
+.flow-gate.amber { background: rgba(217,138,18,0.25); color: #F5C77A; }
+
+/* cards grid */
+.grid { margin-top: 3rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--sage-mid); border: 1px solid var(--sage-mid); border-radius: 6px; overflow: hidden; }
+.grid.three { grid-template-columns: repeat(3, 1fr); }
+.card { background: var(--white); padding: 2rem; text-decoration: none; display: flex; flex-direction: column; transition: background 0.18s; color: inherit; }
+.card:hover { background: var(--off-white); }
+.card-num { font-size: 11px; color: var(--teal); letter-spacing: 0.1em; margin-bottom: 1rem; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+.card-name { font-family: var(--serif); font-size: 1.2rem; color: var(--forest); margin-bottom: 0.6rem; line-height: 1.25; }
+.card-desc { font-size: 13.5px; color: var(--muted); line-height: 1.6; flex: 1; }
+.card-tags { margin-top: 1.1rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tag { font-size: 11px; color: var(--teal); border: 1px solid var(--sage-mid); padding: 2px 8px; border-radius: 2px; background: var(--sage); }
+.card-open { margin-top: 1.25rem; font-size: 13px; color: var(--forest); font-weight: 500; }
+.card-open::after { content: ' →'; }
+.derived { background: var(--sage); }
+
+/* 04 agent */
+.agent { background: var(--forest); color: var(--white); }
+.agent .section-tag { color: var(--teal-light); }
+.agent .section-title { color: var(--white); }
+.agent .section-sub { color: rgba(255,255,255,0.65); }
+.agent-grid { margin-top: 3rem; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3rem; align-items: start; }
+.agent h4 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-light); margin: 1.5rem 0 0.6rem; font-weight: 500; }
+.agent h4:first-child { margin-top: 0; }
+.agent ul, .agent ol { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 14px; color: rgba(255,255,255,0.78); line-height: 1.6; }
+.agent code { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 3px; color: #CFEFE3; }
+.verbox { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 1.5rem; }
+.verbox h3 { font-family: var(--serif); font-size: 1.3rem; margin-bottom: 0.75rem; color: var(--white); }
+.verbox p { font-size: 14px; color: rgba(255,255,255,0.72); line-height: 1.6; margin-bottom: 0.9rem; }
+.vtable { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0.75rem 0 1.25rem; }
+.vtable th { text-align: left; font-weight: 500; color: rgba(255,255,255,0.5); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.vtable td { padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+.vtable td.mono { font-family: var(--mono); font-size: 12px; color: #CFEFE3; }
+.vtable td.mod { font-family: var(--mono); font-size: 12px; color: #F5C77A; }
+.agent .btn-primary { background: var(--white); color: var(--forest); }
+.agent .btn-primary:hover { background: var(--sage); }
+.agent .btn-ghost { color: var(--white); border-color: rgba(255,255,255,0.3); }
+.agent .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: var(--white); }
+.agent-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.agent-note { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 1rem; line-height: 1.5; }
+
+/* cite / requirements */
+.cite { background: var(--off-white); border-top: 1px solid var(--border); }
+.cite-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.cite h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--forest); margin-bottom: 0.75rem; }
+.cite p, .cite li { font-size: 14px; color: var(--muted); line-height: 1.65; }
+.cite ul { padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.cite blockquote { font-size: 14px; color: var(--ink); background: var(--white); border-left: 3px solid var(--teal); padding: 0.9rem 1rem; margin-top: 0.75rem; line-height: 1.6; }
+
+/* FOOTER */
+footer { background: var(--ink); color: rgba(255,255,255,0.45); padding: 2.5rem 5vw; }
+.footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.footer-logo { font-family: var(--serif); font-size: 16px; color: rgba(255,255,255,0.6); }
+.footer-copy { font-size: 12px; }
+.footer-links { display: flex; gap: 1.5rem; list-style: none; }
+.footer-links a { font-size: 12px; color: rgba(255,255,255,0.4); text-decoration: none; }
+.footer-links a:hover { color: rgba(255,255,255,0.7); }
+
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) {
+  .hero-inner, .feature, .agent-grid, .cite-grid { grid-template-columns: 1fr; }
+  .grid, .grid.three { grid-template-columns: 1fr; }
+  .nav-links li:not(:last-child) { display: none; }
+  section { padding: 60px 16px; } .hero { padding: 100px 16px 50px; }
+}
+</style>
+<style>
+.doc{max-width:860px;margin:0 auto;padding:7rem 1.5rem 4rem}
+.doc h1{font-family:var(--serif);color:var(--forest);font-size:2.2rem;margin:0 0 .5rem}
+.doc h2{font-family:var(--serif);color:var(--forest);font-size:1.4rem;margin:2.2rem 0 .6rem}
+.doc p,.doc li{line-height:1.65}
+.doc .lead{font-size:1.08rem;color:var(--muted)}
+.doc pre{white-space:pre-wrap;word-break:break-word;background:var(--white);border:1px solid var(--border);border-radius:6px;padding:1rem;font-size:12px;max-height:480px;overflow:auto}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">Echo <span>Life Sciences</span></a>
+  <ul class="nav-links">
+    <li><a href="/sextant/" >Sextant</a></li>
+    <li><a href="/#services">Services</a></li>
+    <li><a href="/lab-tools/">Lab tools</a></li>
+    <li><a href="/#team">Team</a></li>
+    <li><a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a></li>
+    <li><a href="/#contact" class="nav-cta">Get in touch</a></li>
+  </ul>
+</nav>
+
+<main class="doc">
+  <p class="section-tag">Sextant · licence</p>
+  <h1>Sextant is free and open-source software</h1>
+  <p class="lead">Copyright © 2026 Echo Life Sciences. Sextant is distributed under the GNU Affero General Public License, version 3 (AGPL-3.0).</p>
+
+  <h2>What you can do</h2>
+  <ul>
+    <li>Run Sextant for any purpose, in academia or industry, with no account and no fee.</li>
+    <li>Read and study the source code, which is on <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a>.</li>
+    <li>Change it for your own work, and share the original or your modified version.</li>
+  </ul>
+
+  <h2>What the AGPL asks in return</h2>
+  <ul>
+    <li>If you distribute Sextant, original or modified, you must do so under the AGPL-3.0, with its source code and this licence.</li>
+    <li>If you run a modified Sextant for other people over a network (for example, as a web service), you must offer those users the source code of your version.</li>
+    <li>Keep the copyright and licence notices, and mark modified versions as changed. Modified copies of Sextant already label themselves as <em>User Modified version</em> in their header, logs and output files.</li>
+  </ul>
+  <p>Results you obtain with Sextant (models, maps, tables, figures) are yours; the licence applies to the software, not to your data.</p>
+
+  <h2>Commercial licence</h2>
+  <p>Companies that want to build Sextant into a closed product or service without the AGPL obligations can obtain a commercial licence from Echo Life Sciences: <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>.</p>
+
+  <h2>No warranty</h2>
+  <p>Sextant is provided "as is", without warranty of any kind (sections 15 and 16 of the licence). Check every result before you use or deposit it.</p>
+
+  <h2>Full licence text</h2>
+  <p><a href="/sextant/LICENSE.txt">GNU Affero General Public License v3.0 (plain text)</a> · <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">gnu.org</a></p>
+
+  <h2>Third-party notices</h2>
+  <p>Code and data from other projects used by Sextant, with their licences. Also available as <a href="/sextant/THIRD_PARTY_NOTICES.txt">plain text</a>.</p>
+  <pre>THIRD-PARTY NOTICES — Sextant
+=============================
+
+Sextant (Process, MR, Build, Refine, Pipeline, Events, Batch, Phasing, Beamline Summary and Survey) is
+original software, Copyright (c) 2026 Echo Life Sciences, distributed under the GNU Affero General
+Public License v3.0 (see LICENSE). Commercial licences without the AGPL obligations:
+licences@echolifesciences.com. It embeds or uses the third-party code and data listed below, under the terms given.
+Scientific methods implemented from the literature (no code reused) are cited in the documentation and
+in the accompanying manuscript.
+
+
+1. CODE AND DATA REDISTRIBUTED INSIDE SEXTANT
+---------------------------------------------
+
+1.1 GeoStd geometry-restraint library
+    Used in:   Sextant Refine, Build, MR, Batch, Events, Pipeline and Beamline Summary (restraint
+               library, built-in ligands and additives, side-chain rotamer definitions from
+               _chem_comp_rotamer_info).
+    Source:    https://github.com/phenix-project/geostd
+    Changes:   converted to a compact embedded format; hydrogens removed; values rounded.
+    Licence:   BSD-3-Clause (LBNL variant), reproduced in full in section 4.1.
+
+1.2 cctbx — empirical PDB prior on solvent content (Matthews probabilities)
+    Used in:   Sextant MR, and MR inside Pipeline and Beamline Summary (copy-number estimate;
+               function logPSolvent, table MATTHEWS_CHEB).
+    Source:    cctbx_project, mmtbx/scaling/matthews.py (P. H. Zwart, 2005; refactored 2011):
+               the 15 Chebyshev coefficients of log P(solvent fraction) are reused verbatim.
+               https://github.com/cctbx/cctbx_project
+    Licence:   BSD-3-Clause (LBNL variant), reproduced in full in section 4.2.
+
+
+2. LIBRARIES AND FONTS LOADED AT RUN TIME (not redistributed)
+-------------------------------------------------------------
+
+2.1 SheetJS Community Edition (xlsx) 0.18.5
+    Used in:   Sextant Beamline Summary (spreadsheet import/export), loaded on demand from
+               https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
+    Copyright: (C) 2012-present SheetJS LLC
+    Licence:   Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+
+2.2 Web fonts, served by Google Fonts
+    IBM Plex Sans and IBM Plex Mono (Copyright 2017 IBM Corp.); DM Sans and DM Serif Display
+    (Copyright The DM Sans / DM Serif Display Project Authors); JetBrains Mono (Copyright 2020
+    The JetBrains Mono Project Authors).
+    Licence:   SIL Open Font License 1.1 — https://openfontlicense.org
+
+
+3. SCIENTIFIC REFERENCE DATA EMBEDDED IN SEXTANT
+------------------------------------------------
+Factual reference data, re-entered or converted; cited here as their sources.
+
+3.1 X-ray form factors: four-Gaussian Cromer–Mann coefficients (a1–a4, b1–b4, c) for neutral atoms
+    and ions, International Tables for Crystallography Vol. C (1992), Table 6.1.1.4 (IT92).
+    (Sextant Refine, MR, Build, Batch, Events, Phasing.)
+3.2 Anomalous scattering factors f&#x27; and f&#x27;&#x27; (rounded Cromer–Liberman values) — Cromer, D. T. &amp;
+    Liberman, D. J. Chem. Phys. 53, 1891–1898 (1970). (Sextant Phasing.)
+3.3 Peptide-link and disulfide geometry — Engh, R. A. &amp; Huber, R. Acta Cryst. A47, 392–400 (1991).
+    (Sextant Refine and Build.)
+3.4 Space-group symmetry operators — International Tables for Crystallography Vol. A; numbering of
+    non-standard settings follows the CCP4 convention (e.g. 1003, 2005, 3018).
+3.5 Unit cells of common crystallization contaminants — ContaBase: Hungler, A., Momin, A., Diederichs, K.
+    &amp; Arold, S. T. J. Appl. Cryst. 49, 2252–2258 (2016), and the PDB entries cited in the table.
+    (Sextant Process, contaminant warning.)
+3.6 Learned density scorers of Sextant Build (tools/train-scorers.js) were trained by Sextant on
+    diffraction data from PDB entries (5REJ, 5RFK, 5RL2, 7GD7 ... 7GNQ; PDB data are released under CC0)
+    and on crystallographic fragment-screening data sets of MERS-CoV Mpro and flavivirus NS2B–NS3.
+    Only the fitted parameters are embedded; no third-party data are redistributed.
+3.7 BLOSUM62 amino-acid substitution matrix (sequence alignment in Sextant MR and Build) —
+    Henikoff, S. &amp; Henikoff, J. G. Proc. Natl Acad. Sci. USA 89, 10915–10919 (1992).
+3.8 The example data set bundled with Sextant Refine and Build (a designed three-helix bundle) is
+    synthetic and was generated by Sextant.
+
+
+4. LICENCE TEXTS
+----------------
+
+4.1 GeoStd
+
+geostd Copyright (c) 2009, The Regents of the University of
+California, through Lawrence Berkeley National Laboratory (subject to
+receipt of any required approvals from the U.S. Dept. of Energy).  All
+rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+(1) Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+(2) Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+(3) Neither the name of the University of California, Lawrence
+Berkeley National Laboratory, U.S. Dept. of Energy nor the names of
+its contributors may be used to endorse or promote products derived
+from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+&quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+You are under no obligation whatsoever to provide any bug fixes,
+patches, or upgrades to the features, functionality or performance of
+the source code (&quot;Enhancements&quot;) to anyone; however, if you choose to
+make your Enhancements available either publicly, or directly to
+Lawrence Berkeley National Laboratory, without imposing a separate
+written license agreement for such Enhancements, then you hereby grant
+the following license: a non-exclusive, royalty-free perpetual license
+to install, use, modify, prepare derivative works, incorporate into
+other computer software, distribute, and sublicense such enhancements
+or derivative works thereof, in binary and source code form.
+
+
+4.2 cctbx
+
+*** License agreement ***
+
+cctbx Copyright (c) 2006 - 2026, The Regents of the University of
+California, through Lawrence Berkeley National Laboratory (subject to
+receipt of any required approvals from the U.S. Dept. of Energy).  All
+rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+(1) Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+(2) Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+(3) Neither the name of the University of California, Lawrence Berkeley
+National Laboratory, U.S. Dept. of Energy nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS
+IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+You are under no obligation whatsoever to provide any bug fixes,
+patches, or upgrades to the features, functionality or performance of
+the source code (&quot;Enhancements&quot;) to anyone; however, if you choose to
+make your Enhancements available either publicly, or directly to
+Lawrence Berkeley National Laboratory, without imposing a separate
+written license agreement for such Enhancements, then you hereby grant
+the following license: a  non-exclusive, royalty-free perpetual license
+to install, use, modify, prepare derivative works, incorporate into
+other computer software, distribute, and sublicense such enhancements or
+derivative works thereof, in binary and source code form.
+</pre>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span class="footer-logo">Echo Life Sciences</span>
+    <span class="footer-copy">© 2025–2026 Echo Life Sciences. Sextant is free and open-source software under the GNU AGPL-3.0.</span>
+    <ul class="footer-links">
+      <li><a href="/sextant/">Sextant</a></li>
+      <li><a href="/lab-tools/">Lab tools</a></li>
+      <li><a href="mailto:licences@echolifesciences.com">Licences</a></li>
+      <li><a href="/sextant/licence/">Licence</a></li>
+      <li><a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,1241 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sextant Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: hybrid instrument — sticky dark brand bar + program tabs; the Process tab carries the pipeline panel
+   (set-up column | results column: progress, flowchart, dark decisions log) above the embedded program;
+   every other tab is one embedded program at full height. */
+:root{
+  --bg:#EDF1EF; --surface:#FFFFFF; --surface-alt:#F5F8F6; --surface-sunken:#E8EDEA;
+  --border:#D6DEDA; --border-strong:#B5C3BD;
+  --text:#101A17; --text-muted:#52635E; --heading:#0B1714;
+  --accent:#0B7A57; --accent-strong:#075C41; --accent-soft:#DFF1E8; --on-accent:#FFFFFF;
+  --danger:#B23A22; --danger-soft:#FBE9E4;
+  --warn:#8A5D00; --warn-soft:#FBF0D3;
+  --good:#16774A; --good-soft:#E0F2E7;
+  --p0:#EEF6F2; --p1:#CBE7D9; --p2:#98D2B6; --p3:#56B38D; --p4:#1E8E66; --p5:#075C41;
+  --chart-line:#0B7A57; --chart-grid:#E3EAE6; --chart-ref:#C2571A;
+  --img-bg:#FFFFFF;
+  --bar:#0A110F; --bar-text:#DCE8E3; --bar-muted:#8FA49D; --bar-line:#1F2C28; --bar-accent:#4FD6A3;
+  --font-sans:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-serif:var(--font-sans);
+  --r:8px; --r-sm:6px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1513; --surface:#141D1A; --surface-alt:#18231F; --surface-sunken:#101815;
+    --border:#25332E; --border-strong:#35483F;
+    --text:#E1ECE7; --text-muted:#98ACA5; --heading:#F0F7F4;
+    --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#143027; --on-accent:#06120E;
+    --danger:#F08A6E; --danger-soft:#3A1D16; --warn:#E8B94A; --warn-soft:#33290F; --good:#62D59D; --good-soft:#12301F;
+    --p0:#122520; --p1:#16392D; --p2:#1C5442; --p3:#24785D; --p4:#33A07D; --p5:#62D2AA;
+    --chart-line:#4FD6A3; --chart-grid:#1F2C28; --chart-ref:#F09A5E; --img-bg:#070B0A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#141D1A; --surface-alt:#18231F; --surface-sunken:#101815;
+  --border:#25332E; --border-strong:#35483F;
+  --text:#E1ECE7; --text-muted:#98ACA5; --heading:#F0F7F4;
+  --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#143027; --on-accent:#06120E;
+  --danger:#F08A6E; --danger-soft:#3A1D16; --warn:#E8B94A; --warn-soft:#33290F; --good:#62D59D; --good-soft:#12301F;
+  --p0:#122520; --p1:#16392D; --p2:#1C5442; --p3:#24785D; --p4:#33A07D; --p5:#62D2AA;
+  --chart-line:#4FD6A3; --chart-grid:#1F2C28; --chart-ref:#F09A5E; --img-bg:#070B0A;
+  color-scheme: dark;
+}
+/* the detector column always reads as an instrument display */
+.detector{
+  --bg:#0A100E; --surface:#101816; --surface-alt:#15201C; --surface-sunken:#0C1311;
+  --border:#22302B; --border-strong:#334740;
+  --text:#DCE8E3; --text-muted:#91A69F; --heading:#EEF6F2;
+  --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#12291F; --on-accent:#06120E;
+  --warn:#E8B94A; --warn-soft:#33290F; --danger:#F08A6E; --danger-soft:#3A1D16; --good:#62D59D; --good-soft:#12301F;
+  --chart-line:#4FD6A3; --chart-grid:#1E2B27; --img-bg:#050807;
+  color-scheme: dark;
+}
+/* pipeline states: running and the current selection use the accent; not-run is a neutral */
+:root, .detector{ --idle:var(--border-strong); --run:var(--accent); --run-soft:var(--accent-soft); --top-h:120px; }
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html{ scrollbar-color:var(--border-strong) transparent; }
+body{ background:var(--bg); color:var(--text); font-family:var(--font-sans); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+::selection{ background:var(--accent); color:var(--on-accent); }
+h1,h2,h3{ font-family:var(--font-sans); color:var(--heading); font-weight:600; margin:0; text-wrap:balance; letter-spacing:-0.01em; }
+button,input,select,textarea{ font-family:var(--font-sans); font-size:0.8125rem; }
+input,textarea{ caret-color:var(--accent); }
+a{ color:var(--accent); text-underline-offset:3px; }
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+code,.mono{ font-family:var(--font-mono); font-size:0.92em; }
+.visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+/* ---------- sticky head: top bar + program tabs ---------- */
+.head{ position:sticky; top:env(safe-area-inset-top,0px); z-index:30; }
+.topbar{ display:flex; align-items:center; justify-content:space-between; gap:0.6rem 1.5rem; flex-wrap:wrap; padding:0.55rem max(16px, env(safe-area-inset-right,0px)) 0.55rem max(16px, env(safe-area-inset-left,0px)); background:var(--bar); border-bottom:1px solid var(--bar-line); color:var(--bar-text); }
+.hdr-brand{ display:flex; align-items:center; gap:0.75rem; min-width:0; }
+.hdr-mark{ flex-shrink:0; display:block; width:38px; height:38px; }
+.hdr-text{ display:flex; flex-direction:column; gap:0.05rem; min-width:0; }
+.hdr-name{ display:flex; align-items:baseline; gap:0.5rem; flex-wrap:wrap; }
+.hdr-word{ font-family:var(--font-sans); font-weight:600; font-size:1.25rem; line-height:1.1; color:var(--bar-text); letter-spacing:-0.01em; }
+.hdr-mr{ font-family:var(--font-sans); font-weight:500; font-size:1.25rem; line-height:1.1; color:var(--bar-accent); letter-spacing:-0.01em; }
+.hdr-beta, .hdr-lic{ font-family:var(--font-sans); font-size:0.72rem; font-weight:500; border-radius:4px; padding:0.05rem 0.4rem; align-self:center; white-space:nowrap; }
+.hdr-beta{ color:#F2C66B; background:rgba(242,198,107,0.12); }
+.hdr-beta .ver{ font-family:var(--font-mono); }
+.hdr-lic{ color:var(--bar-text); background:rgba(220,232,227,0.08); border:0; }
+.hdr-sub{ font-size:0.75rem; color:var(--bar-muted); }
+.hdr-sub a{ color:var(--bar-text); text-decoration:none; } .hdr-sub a:hover{ text-decoration:underline; }
+.topbar-links{ display:flex; align-items:center; gap:0.5rem 1rem; font-size:0.78rem; flex-wrap:wrap; }
+.pill-outline{ display:flex; align-items:center; gap:0.45rem; font-size:0.75rem; color:var(--bar-muted); white-space:nowrap; }
+.dot{ width:7px; height:7px; border-radius:50%; background:var(--bar-accent); flex-shrink:0; }
+.pill-outline.run{ color:var(--bar-text); }
+.pill-outline.run .dot{ background:#F2C66B; animation:pulse 1.2s ease-in-out infinite; }
+
+.tabs{ display:flex; gap:0; background:var(--surface); border-bottom:1px solid var(--border); padding:0 16px; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{ position:relative; display:flex; align-items:center; gap:0.5rem; border:0; background:transparent; color:var(--text-muted); padding:0.7rem 0.9rem 0.6rem; font-size:0.875rem; font-weight:500; cursor:pointer; white-space:nowrap; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .15s, border-color .15s; }
+.tab .tn{ display:none; }
+.tab .tver{ font-family:var(--font-mono); font-size:0.6875rem; color:var(--text-muted); }
+.tab .tver:empty{ display:none; }
+.tab:hover{ color:var(--heading); }
+.tab[aria-selected="true"]{ color:var(--heading); border-bottom-color:var(--accent); font-weight:600; }
+.tab .tdot{ width:8px; height:8px; border-radius:50%; background:var(--idle); flex-shrink:0; transition:background .15s; }
+.tab .tdot.good{ background:var(--good); } .tab .tdot.warn{ background:var(--warn); } .tab .tdot.bad{ background:var(--danger); } .tab .tdot.run{ background:var(--run); animation:pulse 1.2s ease-in-out infinite; } .tab .tdot.skip{ background:transparent; border:1.5px dashed var(--idle); }
+.tab-sep{ align-self:center; color:var(--border-strong); font-size:0.8125rem; }
+
+/* ---------- pipeline panel: set-up column | results column ---------- */
+.pipe{ border-bottom:1px solid var(--border); background:var(--bg); }
+.pipe-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:0.5rem 1.5rem; flex-wrap:wrap; padding:1.1rem 1.5rem 0.9rem; border-bottom:1px solid var(--border); }
+.intro{ display:flex; flex-direction:column; gap:0.25rem; min-width:0; }
+.intro h1{ font-size:1.5rem; line-height:1.2; }
+.intro p{ margin:0; color:var(--text-muted); max-width:75ch; font-size:0.875rem; }
+.link-btn{ border:0; background:none; color:var(--accent); font-size:0.8125rem; font-weight:500; cursor:pointer; padding:0.25rem 0; white-space:nowrap; }
+.link-btn:hover{ color:var(--accent-strong); text-decoration:underline; text-underline-offset:3px; }
+.app{ display:grid; grid-template-columns:clamp(300px, 24vw, 360px) minmax(0,1fr); grid-template-areas:"side main"; align-items:stretch; }
+.main > .card{ flex:1; display:flex; flex-direction:column; }
+.main > .card > .card-body{ flex:1; }
+.sidebar{ grid-area:side; border-right:1px solid var(--border); background:var(--surface-alt); display:flex; flex-direction:column; min-width:0; }
+.main{ grid-area:main; padding:1.25rem 1.5rem 1.5rem; display:flex; flex-direction:column; gap:1rem; min-width:0; }
+.panel{ min-width:0; }
+.side-section{ padding:1rem 1.1rem; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:0.7rem; }
+.side-section:last-child{ border-bottom:0; }
+.side-section h2{ font-size:0.9375rem; display:flex; align-items:center; gap:0.5rem; }
+.side-sub{ margin:0; font-size:0.75rem; color:var(--text-muted); line-height:1.45; }
+
+/* ---------- panels ---------- */
+.card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--r); min-width:0; }
+.card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:0.3rem 0.8rem; padding:0.85rem 1rem 0; flex-wrap:wrap; }
+.card-head h2{ font-size:1rem; }
+.card-body{ padding:0.75rem 1rem 1rem; display:flex; flex-direction:column; gap:0.85rem; min-width:0; }
+
+/* ---------- fields ---------- */
+.field-label{ display:flex; align-items:baseline; gap:0.4rem; font-size:0.75rem; font-weight:500; color:var(--text-muted); margin-bottom:0.25rem; }
+.field-label .n{ font-weight:400; color:var(--text-muted); }
+.field-label .st{ margin-left:auto; font-family:var(--font-sans); font-size:0.7rem; font-weight:500; padding:0.05rem 0.45rem; border-radius:4px; background:var(--surface-sunken); color:var(--text-muted); }
+.field-label .st.ok{ color:var(--good); background:var(--good-soft); } .field-label .st.miss{ color:var(--danger); background:var(--danger-soft); } .field-label .st.opt{ color:var(--text-muted); background:var(--surface-sunken); }
+.text-input, .seq-box, select{ width:100%; border:1px solid var(--border-strong); border-radius:var(--r-sm); background:var(--surface); color:var(--text); font-size:0.8125rem; padding:0.4rem 0.55rem; min-width:0; transition:border-color .15s, box-shadow .15s; }
+.text-input{ font-family:var(--font-mono); height:2rem; padding:0 0.55rem; }
+.text-input:hover, .seq-box:hover, select:hover{ border-color:var(--text-muted); }
+.text-input:focus, .seq-box:focus, select:focus{ border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
+.text-input::placeholder, .seq-box::placeholder{ color:var(--text-muted); opacity:0.8; }
+.seq-box{ font-family:var(--font-mono); font-size:0.75rem; min-height:4.4rem; resize:vertical; line-height:1.45; word-break:break-all; }
+.sub{ font-size:0.75rem; color:var(--text-muted); margin:0.3rem 0 0; line-height:1.45; word-break:break-word; }
+.sub b, .sub code{ color:var(--heading); }
+.files-preview{ display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.4rem; }
+.files-preview:empty{ display:none; }
+.files-preview code{ font-size:0.7rem; background:var(--surface-sunken); border-radius:4px; padding:0.08rem 0.4rem; color:var(--text); }
+.dropzone{ border:1px dashed var(--border-strong); border-radius:var(--r); padding:0.8rem 0.9rem; text-align:center; cursor:pointer; background:var(--surface); transition:border-color .15s, background .15s; }
+.dropzone:hover, .dropzone.over{ border-color:var(--accent); background:var(--accent-soft); }
+.dropzone .dz-title{ color:var(--heading); font-weight:600; font-size:0.875rem; }
+.dropzone p{ margin:0.15rem 0 0; font-size:0.75rem; color:var(--text-muted); }
+.row{ display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center; }
+.check{ display:flex; gap:0.5rem; align-items:flex-start; font-size:0.8125rem; color:var(--text); }
+.check input{ accent-color:var(--accent); margin-top:0.2rem; flex-shrink:0; }
+.save-box{ display:flex; flex-direction:column; gap:0.5rem; }
+
+/* ---------- controls ---------- */
+.btn{ font-size:0.8125rem; font-weight:500; padding:0.45rem 0.85rem; border-radius:var(--r-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem; transition:background .15s, border-color .15s, color .15s; }
+.btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent-strong); background:var(--accent-soft); }
+.btn:active:not(:disabled){ transform:translateY(1px); }
+.btn:disabled{ opacity:0.45; cursor:not-allowed; }
+.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn-primary:hover:not(:disabled){ background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent); }
+.btn-danger, .btn.btn-clear{ border-color:var(--danger); color:var(--danger); }
+.btn-danger:hover:not(:disabled), .btn.btn-clear:hover:not(:disabled){ background:var(--danger-soft); border-color:var(--danger); color:var(--danger); }
+.btn-block{ width:100%; justify-content:center; padding:0.6rem; font-size:0.875rem; }
+.mini-btn{ border:1px solid var(--border-strong); background:var(--surface); color:var(--text-muted); font-size:0.75rem; padding:0.22rem 0.55rem; border-radius:5px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:0.25rem; transition:background .15s, border-color .15s, color .15s; }
+.mini-btn:hover:not(:disabled){ color:var(--accent-strong); border-color:var(--accent); }
+.mini-btn:disabled{ opacity:0.5; cursor:default; }
+
+/* ---------- progress and flowchart ---------- */
+.legend{ display:flex; flex-wrap:wrap; gap:0.35rem 0.9rem; font-size:0.72rem; color:var(--text-muted); }
+.legend i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:0.3rem; vertical-align:-1px; }
+.status-line{ display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap; font-size:1rem; line-height:1.4; color:var(--text); }
+.status-line b{ color:var(--heading); font-weight:600; font-size:1.25rem; line-height:1.25; letter-spacing:-0.01em; }
+.status-line .time{ margin-left:auto; font-family:var(--font-mono); font-size:0.8125rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.flow{ display:flex; flex-direction:column; gap:1rem; }
+.lane{ display:flex; flex-direction:column; gap:0.4rem; }
+.lane-head{ display:flex; align-items:baseline; gap:0.5rem; font-size:0.75rem; color:var(--text-muted); }
+.lane-head .prog{ font-size:0.9375rem; font-weight:600; color:var(--heading); letter-spacing:-0.01em; }
+.lane-row{ display:flex; align-items:stretch; flex-wrap:wrap; gap:0.35rem 0; }
+.arrow{ display:flex; align-items:center; width:22px; justify-content:center; color:var(--border-strong); flex-shrink:0; }
+.arrow svg{ display:block; }
+.node{ --c:var(--idle); --s:var(--surface-alt); position:relative; display:flex; flex-direction:column; gap:0.1rem; text-align:left; min-width:8.6rem; max-width:13rem; flex:1 1 8.6rem; padding:0.5rem 0.7rem 0.55rem; border:1px solid var(--border); border-top:3px solid var(--c); border-radius:var(--r-sm); background:var(--s); color:var(--text); cursor:pointer; font:inherit; transition:border-color .15s, background .15s; }
+.node:hover{ border-color:var(--border-strong); border-top-color:var(--c); }
+.node .k{ display:flex; align-items:center; gap:0.35rem; font-family:var(--font-mono); font-size:0.6875rem; font-weight:500; color:var(--text-muted); }
+.node .k .dia{ width:7px; height:7px; transform:rotate(45deg); background:var(--c); display:inline-block; flex-shrink:0; }
+.node .lbl{ font-weight:600; font-size:0.8125rem; color:var(--heading); line-height:1.25; }
+.node .val{ font-family:var(--font-mono); font-size:0.6875rem; color:var(--text-muted); font-variant-numeric:tabular-nums; line-height:1.35; overflow-wrap:anywhere; }
+.node.decision{ border-style:solid; }
+.node.st-good{ --c:var(--good); --s:var(--good-soft); }
+.node.st-warn{ --c:var(--warn); --s:var(--warn-soft); }
+.node.st-bad{ --c:var(--danger); --s:var(--danger-soft); }
+.node.st-run{ --c:var(--run); --s:var(--surface); animation:stepPulse 1.4s ease-in-out infinite; }
+.node.st-run .k::after{ content:'running'; margin-left:auto; color:var(--run); }
+.node.st-skip{ --c:var(--idle); background:transparent; border-style:dashed; border-top-style:solid; }
+.node.st-skip .lbl{ color:var(--text-muted); text-decoration:line-through; text-decoration-thickness:1px; }
+.node.st-warn .k::after, .node.st-bad .k::after{ margin-left:auto; font-weight:500; }
+.node.st-warn .k::after{ content:'check'; color:var(--warn); }
+.node.st-bad .k::after{ content:'needs you'; color:var(--danger); }
+.node.sel{ outline:2px solid var(--accent); outline-offset:1px; }
+@keyframes pulse{ 0%,100%{ opacity:1 } 50%{ opacity:0.35 } }
+@keyframes stepPulse{ 50%{ border-top-color:var(--p2); } }
+
+/* ---------- decisions log: instrument panel ---------- */
+.plog{ background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:var(--r); padding:0.6rem 0.85rem 0.7rem; display:flex; flex-direction:column; gap:0.35rem; }
+.plog[open]{ flex:1; }
+.plog::details-content{ display:flex; flex-direction:column; flex:1; min-height:0; }
+.plog summary{ cursor:pointer; font-size:0.8125rem; font-weight:600; color:var(--heading); display:flex; align-items:baseline; gap:0.4rem; }
+.plog summary .sub{ margin:0; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted); }
+.plog ol{ list-style:none; margin:0.35rem 0 0; padding:0.6rem 0.75rem; display:flex; flex-direction:column; gap:0.25rem; flex:1; min-height:7rem; max-height:420px; overflow-y:auto; background:var(--surface-sunken); border:1px solid var(--border); border-radius:var(--r-sm); scrollbar-color:var(--border-strong) transparent; }
+.plog ol:empty::before{ content:'Decisions appear here as the pipeline runs.'; color:var(--text-muted); font-family:var(--font-sans); font-size:0.75rem; }
+.plog li{ display:grid; grid-template-columns:4.4rem 0.6rem minmax(0,1fr); gap:0.45rem; font-size:0.75rem; align-items:baseline; font-family:var(--font-mono); line-height:1.5; }
+.plog li time{ font-size:0.6875rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.plog li i{ width:8px; height:8px; border-radius:50%; background:var(--idle); align-self:center; }
+.plog li.good i{ background:var(--good); } .plog li.warn i{ background:var(--warn); } .plog li.bad i{ background:var(--danger); } .plog li.run i{ background:var(--run); }
+.plog .row{ margin-top:0.2rem; }
+
+/* ---------- embedded programs ---------- */
+.frame-wrap{ background:var(--bg); }
+.frame-wrap iframe{ display:block; width:100%; height:calc(100dvh - var(--top-h)); min-height:520px; border:0; background:var(--bg); }
+
+/* ---------- decision assistant (overlay) ---------- */
+.assist{ --c:var(--accent); position:fixed; z-index:40; right:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); width:min(430px, calc(100vw - 32px)); max-height:min(70vh, 640px); overflow-y:auto; background:var(--surface); border:1px solid var(--border-strong); border-top:3px solid var(--c); border-radius:var(--r); box-shadow:0 10px 30px rgba(0,0,0,0.18); }
+.assist.st-good{ --c:var(--good); } .assist.st-warn{ --c:var(--warn); } .assist.st-bad{ --c:var(--danger); } .assist.st-skip{ --c:var(--idle); } .assist.st-run{ --c:var(--run); }
+.assist-head{ display:flex; align-items:flex-start; gap:0.6rem; padding:0.8rem 1rem 0.2rem; }
+.assist-head .eb{ font-size:0.75rem; color:var(--text-muted); font-weight:500; }
+.assist-head h3{ font-size:1.125rem; }
+.assist-head .x{ margin-left:auto; border:0; background:none; color:var(--text-muted); font-size:1rem; cursor:pointer; line-height:1; padding:0.2rem 0.3rem; border-radius:4px; }
+.assist-head .x:hover{ color:var(--heading); background:var(--surface-sunken); }
+.assist-body{ padding:0.3rem 1rem 1rem; display:flex; flex-direction:column; gap:0.6rem; font-size:0.8125rem; }
+.assist-body p{ margin:0; max-width:62ch; }
+.chips{ display:flex; flex-wrap:wrap; gap:0.3rem; }
+.chip{ font-family:var(--font-mono); font-size:0.75rem; padding:0.1rem 0.45rem; border-radius:4px; background:var(--surface-sunken); color:var(--text); font-variant-numeric:tabular-nums; }
+.alts{ display:flex; flex-direction:column; gap:0.3rem; }
+.alt{ display:flex; align-items:center; gap:0.6rem; justify-content:space-between; border:1px solid var(--border); border-radius:var(--r-sm); padding:0.35rem 0.5rem; }
+.alt .nm{ font-family:var(--font-mono); font-size:0.8125rem; font-weight:500; color:var(--heading); }
+.alt .pb{ flex:1; height:8px; border-radius:2px; background:var(--surface-sunken); overflow:hidden; min-width:3rem; }
+.alt .pb i{ display:block; height:100%; background:var(--accent); border-radius:0 2px 2px 0; }
+.alt .pv{ font-family:var(--font-mono); font-size:0.75rem; width:3.4rem; text-align:right; font-variant-numeric:tabular-nums; }
+.path-items{ display:flex; flex-direction:column; gap:0; border:1px solid var(--border); border-radius:var(--r-sm); overflow:hidden; }
+.path-items div{ padding:0.5rem 0.7rem; font-size:0.8125rem; color:var(--text-muted); border-bottom:1px solid var(--border); background:color-mix(in srgb, var(--warn-soft) 55%, var(--surface)); }
+.path-items div:last-child{ border-bottom:0; }
+.path-items div.bad{ background:color-mix(in srgb, var(--danger-soft) 70%, var(--surface)); }
+.path-items b{ display:block; color:var(--heading); font-size:0.8125rem; font-weight:600; }
+
+.toast{ position:fixed; left:50%; bottom:calc(1rem + env(safe-area-inset-bottom,0px)); transform:translateX(-50%) translateY(8px); opacity:0; background:var(--heading); color:var(--surface); font-size:0.8125rem; padding:0.55rem 1rem; border-radius:var(--r-sm); z-index:50; pointer-events:none; transition:opacity .18s ease-out, transform .18s ease-out; max-width:90vw; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,0.2); }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+@media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px){
+  .app{ grid-template-columns:1fr; grid-template-areas:"side" "main"; }
+  .sidebar{ border-right:0; border-bottom:1px solid var(--border); }
+  .pipe-head{ padding:1rem 16px 0.8rem; }
+  .main{ padding:1rem 16px 1.25rem; }
+}
+@media (max-width: 700px){ .head{ position:static; } }
+@media (max-width: 560px){
+  .topbar-links .pill-outline:not(#runPill){ display:none; }
+  .tabs{ padding:0 8px; } .tab{ padding:0.65rem 0.6rem 0.55rem; } .tab .tver, .tab-sep{ display:none; }
+  .node{ max-width:none; flex:0 0 auto; width:100%; }
+  .lane-row{ flex-direction:column; }
+  .arrow{ width:100%; height:16px; } .arrow svg{ transform:rotate(90deg); }
+  .plog li{ grid-template-columns:4.4rem 0.6rem minmax(0,1fr); }
+}
+</style>
+
+<div class="head" id="head">
+  <header class="topbar">
+    <div class="hdr-brand">
+      <svg class="hdr-mark" viewBox="0 0 128 128" width="38" height="38" aria-hidden="true"><path d="M64,14 L114.00,100.60 A100,100 0 0 1 14.00,100.60 Z" fill="none" stroke="#8FE9C8" stroke-width="7" stroke-linejoin="round"/><line x1="112.00" y1="97.14" x2="108.00" y2="90.21" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="96.83" y1="104.21" x2="94.10" y2="96.69" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="80.67" y1="108.54" x2="79.28" y2="100.66" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="64.00" y1="110.00" x2="64.00" y2="102.00" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="47.33" y1="108.54" x2="48.72" y2="100.66" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="31.17" y1="104.21" x2="33.90" y2="96.69" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="16.00" y1="97.14" x2="20.00" y2="90.21" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="64" y1="14" x2="85.21" y2="113.77" stroke="#3FD9AE" stroke-width="5" stroke-linecap="round"/><circle cx="64" cy="14" r="8" fill="#3FD9AE"/><circle cx="64" cy="14" r="3" fill="#FFFFFF"/><circle cx="79.80" cy="88.34" r="9" fill="#F2B341"/><circle cx="79.80" cy="88.34" r="14" fill="none" stroke="#F2B341" stroke-width="2" opacity="0.55"/></svg>
+      <div class="hdr-text">
+        <div class="hdr-name"><span class="hdr-word">Sextant</span><span class="hdr-mr">PIPELINE</span><span class="hdr-beta" title="Beta release">beta <span class="ver">0.1.13</span></span><span class="hdr-lic" title="Free and open-source software (GNU AGPL-3.0)">Open source · AGPL-3.0</span></div>
+        <div class="hdr-sub">Process → MR → Build → Refine · by <a href="https://www.echolifesciences.com/" target="_blank" rel="noopener">Echo Life Sciences</a></div>
+      </div>
+    </div>
+    <div class="topbar-links">
+      <span class="pill-outline" id="runPill"><span class="dot"></span><span id="runPillText">Idle</span></span>
+      <span class="pill-outline"><span class="dot"></span>Runs locally · nothing uploaded</span>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Programs">
+    <button class="tab" role="tab" id="tab-process" data-app="process" aria-selected="true" aria-controls="pane-process"><span class="tdot" id="dot-process"></span><span class="tn">1</span>Process<span class="tver" id="tv-process"></span></button>
+    <span class="tab-sep" aria-hidden="true">›</span>
+    <button class="tab" role="tab" id="tab-mr" data-app="mr" aria-selected="false" aria-controls="pane-mr"><span class="tdot" id="dot-mr"></span><span class="tn">2</span>MR<span class="tver" id="tv-mr"></span></button>
+    <span class="tab-sep" aria-hidden="true">›</span>
+    <button class="tab" role="tab" id="tab-build" data-app="build" aria-selected="false" aria-controls="pane-build"><span class="tdot" id="dot-build"></span><span class="tn">3</span>Build<span class="tver" id="tv-build"></span></button>
+    <span class="tab-sep" aria-hidden="true">›</span>
+    <button class="tab" role="tab" id="tab-refine" data-app="refine" aria-selected="false" aria-controls="pane-refine"><span class="tdot" id="dot-refine"></span><span class="tn">4</span>Refine<span class="tver" id="tv-refine"></span></button>
+  </nav>
+</div>
+
+<main>
+  <section class="pane" id="pane-process" role="tabpanel" aria-labelledby="tab-process">
+    <div class="pipe" id="pipe">
+      <div class="pipe-head">
+        <div class="intro">
+          <h1>From images to a refined model</h1>
+          <p>Load your images in Process below, add the search model and the sequence, and run. Every program also works on its own tab; outputs are handed to the next program as they finish.</p>
+        </div>
+        <button class="link-btn" type="button" id="pipeToggle" aria-expanded="true">Hide pipeline panel</button>
+      </div>
+      <div class="app" id="pipeGrid">
+        <aside class="panel sidebar" aria-label="Pipeline set-up">
+          <section class="side-section">
+            <h2>Run the pipeline</h2>
+            <div>
+              <label class="field-label" for="sampleName">Sample name <span class="n">prefix for every file</span></label>
+              <input class="text-input" id="sampleName" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="from the image prefix">
+              <p class="sub" id="sampleNote">Leave empty to use the prefix of the X-ray images.</p>
+              <div class="files-preview" id="filesPreview"></div>
+            </div>
+            <div>
+              <div class="field-label">Diffraction images <span class="st miss" id="imgSt">missing</span></div>
+              <p class="sub" id="imgNote" style="margin:0">Choose a folder, files or an archive in the Process panel below; datasets are found automatically.</p>
+            </div>
+            <div>
+              <div class="field-label">Search model <span class="n">PDB / mmCIF</span><span class="st miss" id="modelSt">missing</span></div>
+              <div class="dropzone" id="modelDrop" tabindex="0" role="button" aria-label="Open the search model">
+                <div class="dz-title">Drop the search model, or click to browse</div>
+                <p>Goes to Sextant MR · .pdb, .cif, .gz</p>
+              </div>
+              <input type="file" id="modelFile" class="visually-hidden" accept=".pdb,.ent,.cif,.mmcif,.txt,.gz,.zip">
+              <p class="sub" id="modelNote" hidden></p>
+            </div>
+            <div>
+              <label class="field-label" for="seqText">Target sequence <span class="n">FASTA</span><span class="st opt" id="seqSt">optional</span></label>
+              <textarea class="seq-box" id="seqText" spellcheck="false" placeholder=">target&#10;MKV…"></textarea>
+              <div class="row" style="margin-top:0.35rem"><button class="mini-btn" type="button" id="seqLoad">Load FASTA</button><button class="mini-btn" type="button" id="seqClear">Clear</button><span class="sub" id="seqNote" style="margin:0">Used by MR (copies, identity), Build and Refine.</span></div>
+              <input type="file" id="seqFile" class="visually-hidden" accept=".fasta,.fa,.faa,.seq,.txt,.pir">
+            </div>
+          </section>
+          <section class="side-section">
+            <h2>Options</h2>
+            <div>
+              <label class="field-label" for="buildMode">Model building</label>
+              <select id="buildMode">
+                <option value="auto" selected>Automatic: skip when the model matches the sequence 100%</option>
+                <option value="always">Always build</option>
+                <option value="never">Never build</option>
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" id="optStop" checked><span>Stop at red decisions (failed indexing or no MR solution)</span></label>
+            <label class="check"><input type="checkbox" id="optEnant" checked disabled><span>MR tests every space group of the point group (screw axes and enantiomorphs: P4₁2₁2, P4₃22, P3₁21, P3₂21…)</span></label>
+            <label class="check"><input type="checkbox" id="optChain" checked><span>Hand outputs to the next program when I run programs by hand</span></label>
+          </section>
+          <section class="side-section">
+            <div class="row">
+              <button class="btn btn-primary btn-block" type="button" id="runBtn">Run full pipeline</button>
+              <button class="btn btn-danger btn-block" type="button" id="stopBtn" hidden>Stop</button>
+            </div>
+            <div>
+              <button class="btn btn-block" type="button" id="exportBtn" disabled>Export run summary (.json)</button>
+              <p class="sub" id="exportNote">After a run: sample, inputs, time per step, GPU, every metric and decision, and the log, in one file.</p>
+              <p class="sub" id="gpuNote"></p>
+            </div>
+          </section>
+          <section class="side-section">
+            <h2>Saving</h2>
+            <div class="save-box">
+              <label class="check"><input type="checkbox" id="optAutoSave"><span>Save every step's files automatically</span></label>
+              <div class="row"><button class="mini-btn" type="button" id="pickDir">Choose a folder…</button><button class="mini-btn" type="button" id="forgetDir" hidden>Forget folder</button></div>
+              <p class="sub" id="dirNote"></p>
+            </div>
+          </section>
+          <section class="side-section">
+            <div>
+              <button class="btn btn-block btn-clear" type="button" id="clearAllBtn">Clear all and start again</button>
+              <p class="sub" id="clearNote">Empties every program, the inputs, the flowchart and the log.</p>
+            </div>
+          </section>
+        </aside>
+        <div class="panel main" aria-label="Pipeline progress and decisions">
+          <section class="card" aria-live="polite">
+            <div class="card-head">
+              <h2>What the pipeline did</h2>
+              <div class="legend"><span><i style="background:var(--idle)"></i>not run</span><span><i style="background:var(--run)"></i>running</span><span><i style="background:var(--good)"></i>done · highly likely</span><span><i style="background:var(--warn)"></i>done · check</span><span><i style="background:var(--danger)"></i>done · needs you</span></div>
+            </div>
+            <div class="card-body">
+              <div class="status-line"><span id="stageLine">Not started. Click any coloured step to open its decision.</span><span class="time" id="timeLine"></span></div>
+              <div class="flow" id="flow"></div>
+              <details class="plog detector" id="plogBox" open>
+                <summary>Decisions log <span class="sub" id="plogCount" style="display:inline"></span></summary>
+                <ol id="plog"></ol>
+                <div class="row" style="margin-top:0.5rem"><button class="mini-btn" type="button" id="plogCopy">Copy log</button></div>
+              </details>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="frame-wrap"><iframe id="f-process" title="Sextant Process" allow="clipboard-write; fullscreen"></iframe></div>
+  </section>
+  <section class="pane" id="pane-mr" role="tabpanel" aria-labelledby="tab-mr" hidden><div class="frame-wrap"><iframe id="f-mr" title="Sextant MR" allow="clipboard-write; fullscreen"></iframe></div></section>
+  <section class="pane" id="pane-build" role="tabpanel" aria-labelledby="tab-build" hidden><div class="frame-wrap"><iframe id="f-build" title="Sextant Build" allow="clipboard-write; fullscreen"></iframe></div></section>
+  <section class="pane" id="pane-refine" role="tabpanel" aria-labelledby="tab-refine" hidden><div class="frame-wrap"><iframe id="f-refine" title="Sextant Refine" allow="clipboard-write; fullscreen"></iframe></div></section>
+</main>
+
+<aside class="assist" id="assist" hidden aria-live="polite">
+  <div class="assist-head"><div><div class="eb" id="asEb"></div><h3 id="asTitle"></h3></div><button class="x" type="button" id="asClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <div class="assist-body" id="asBody"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const APPS = ['process', 'mr', 'build', 'refine'];
+const PAGE = { process: 'process.html', mr: 'mr.html', build: 'build.html', refine: 'refine.html' };
+const NAME = { process: 'Sextant Process', mr: 'Sextant MR', build: 'Sextant Build', refine: 'Sextant Refine' };
+const pct = (x, d = 1) => (x != null && isFinite(x) ? (100 * x).toFixed(d) + '%' : '—');
+const fx = (x, d = 2) => (x != null && isFinite(x) ? Number(x).toFixed(d) : '—');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clean = (s) => String(s || '').trim().replace(/[^A-Za-z0-9._+-]+/g, '_').replace(/^[._]+|[._]+$/g, '').slice(0, 60);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200); }
+
+// ---------------------------------------------------------------- flowchart model
+const LANES = [
+  { app: 'process', title: 'Sextant Process', sub: 'images → merged data', nodes: ['images', 'index', 'sg', 'scale', 'path'] },
+  { app: 'mr', title: 'Sextant MR', sub: 'phases', nodes: ['mr'] },
+  { app: 'build', title: 'Sextant Build', sub: 'only when the model differs', nodes: ['bdec', 'build'] },
+  { app: 'refine', title: 'Sextant Refine', sub: 'final model', nodes: ['refine'] },
+];
+const NODES = {
+  images: { app: 'process', label: 'Images', focus: ['viewerCard'] },
+  index: { app: 'process', label: 'Indexing', focus: ['indexCard'] },
+  sg: { app: 'process', label: 'Space group', decision: true, focus: ['symCard'] },
+  scale: { app: 'process', label: 'Scaling & resolution', decision: true, focus: ['resCard', 'plotCard'] },
+  path: { app: 'process', label: 'Pathologies', focus: ['pathCard'] },
+  mr: { app: 'mr', label: 'Molecular replacement', focus: ['solCard'] },
+  bdec: { app: 'build', label: 'Build or skip', decision: true, focus: ['buildCard', 'secSeq'] },
+  build: { app: 'build', label: 'Model building', focus: ['buildCard', 'resCard'] },
+  refine: { app: 'refine', label: 'Refinement', focus: ['resCard', 'geoCard'] },
+};
+const ORDER = ['images', 'index', 'sg', 'scale', 'path', 'mr', 'bdec', 'build', 'refine'];
+const ST = {}; // id -> { st, val, why, data }
+ORDER.forEach((id) => (ST[id] = { st: 'idle', val: 'not run', why: '' }));
+let selNode = null;
+
+const ARROW = '<svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h14M11 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderFlow() {
+  let n = 0;
+  $('flow').innerHTML = LANES.map((L) => `<div class="lane"><div class="lane-head"><span class="prog">${L.title}</span>${L.sub}</div><div class="lane-row">` +
+    L.nodes.map((id, i) => { n++; const N = NODES[id], s = ST[id];
+      return (i ? `<span class="arrow">${ARROW}</span>` : '') + `<button type="button" class="node st-${s.st}${N.decision ? ' decision' : ''}${selNode === id ? ' sel' : ''}" data-node="${id}" title="${esc(s.why || N.label)}"><span class="k">${N.decision ? '<span class="dia"></span>decision' : 'step'} ${String(n).padStart(2, '0')}</span><span class="lbl">${esc(N.label)}</span><span class="val">${esc(s.val)}</span></button>`;
+    }).join('') + '</div></div>').join('');
+  $('flow').querySelectorAll('.node').forEach((b) => b.addEventListener('click', () => openNode(b.dataset.node)));
+  // tab dots: worst state of each program
+  const rank = { bad: 5, warn: 4, run: 3, good: 2, skip: 1, idle: 0 };
+  for (const app of APPS) {
+    const ids = ORDER.filter((id) => NODES[id].app === app); let w = 'idle';
+    for (const id of ids) if (rank[ST[id].st] > rank[w]) w = ST[id].st;
+    if (app === 'build' && ST.build.st === 'skip' && ST.bdec.st === 'good') w = 'skip';
+    $('dot-' + app).className = 'tdot ' + (w === 'idle' ? '' : w);
+  }
+  if (selNode && !$('assist').hidden) renderAssist(selNode);
+}
+function setNode(id, st, val, why, data) { ST[id] = { st, val: val == null ? ST[id].val : val, why: why || '', data: data || ST[id].data }; renderFlow(); }
+function resetFrom(id) { const k = ORDER.indexOf(id); for (const n of ORDER.slice(k)) ST[n] = { st: 'idle', val: 'not run', why: '' }; renderFlow(); }
+
+// ---------------------------------------------------------------- decisions log
+const LOG = [];
+function plog(level, text) {
+  const d = new Date(), t = d.toTimeString().slice(0, 8);
+  LOG.push({ t, level, text });
+  const li = document.createElement('li'); li.className = level; li.innerHTML = `<time>${t}</time><i></i><span>${esc(text)}</span>`;
+  $('plog').appendChild(li); $('plog').scrollTop = $('plog').scrollHeight; $('plogCount').textContent = '· ' + LOG.length;
+}
+$('plogCopy').addEventListener('click', async () => { const txt = LOG.map((l) => `${l.t}  [${l.level}]  ${l.text}`).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Log copied'); } catch (e) { toast('Copy was blocked; select the log text instead'); } });
+
+// ---------------------------------------------------------------- embedded programs
+const FR = {}; const waiters = {};
+function frameEl(app) { return $('f-' + app); }
+function bridge(app) { try { const w = frameEl(app).contentWindow; return w && w.__sxBridge ? w.__sxBridge : null; } catch (e) { return null; } }
+// The artifact runtime (downloads) lives only in this top page; hand it to each program so its "Download all" saves.
+// Data made inside a program frame (Blob, Uint8Array) belongs to that frame's realm, which the runtime does not accept;
+// copy it into a buffer of this page before saving.
+async function topBytes(d) {
+  if (typeof d === 'string') return d;
+  let buf;
+  if (d && typeof d.arrayBuffer === 'function') buf = await d.arrayBuffer();
+  else if (d && d.buffer && typeof d.byteLength === 'number') buf = d.buffer.slice(d.byteOffset || 0, (d.byteOffset || 0) + d.byteLength);
+  else buf = d;
+  const src = new Uint8Array(buf), out = new Uint8Array(src.length); out.set(src); return out;
+}
+const SHARED_CLAUDE = {
+  use: async (name) => {
+    const api = window.claude ? await window.claude.use(name) : null;
+    if (name !== 'downloads' || !api) return api;
+    return { save: async (o) => {
+      toast('Waiting for you to confirm the save of ' + o.filename + '…');
+      try { const r = await api.save({ filename: String(o.filename), data: await topBytes(o.data) }); toast('Saved ' + o.filename); return r; }
+      catch (e) { const c = e && e.code; if (c && c !== 'declined') toast('Download failed: ' + c + (e.message ? ' (' + e.message + ')' : '')); throw e; }
+    } };
+  },
+};
+async function sharedDownloads() {
+  const api = await SHARED_CLAUDE.use('downloads');
+  if (!api) toast('Downloads are not available in this view. Open the pipeline inside Claude (not as a separate page).');
+  return api;
+}
+// Each program looks the API up through its global getDownloads(); replace it so every download goes through this page.
+function shareRuntime(app) {
+  let w; try { w = frameEl(app).contentWindow; } catch (e) { return; }
+  if (!w) return;
+  try { w.getDownloads = sharedDownloads; } catch (e) { /* not writable */ }
+  try { if (w.claude !== SHARED_CLAUDE) w.claude = SHARED_CLAUDE; } catch (e) { /* read-only */ }
+}
+const VERS = {};
+const VNAME = { process: 'Sextant Process', mr: 'Sextant MR', build: 'Sextant Build', refine: 'Sextant Refine' };
+function readVersion(app) {
+  try {
+    const d = frameEl(app).contentDocument, v = d && d.getElementById('verTop'), t = v ? v.textContent.trim() : '';
+    if (!t) { setTimeout(() => readVersion(app), 500); return; }
+    VERS[app] = t; $('tv-' + app).textContent = t;
+    if (app === 'build') { const e = d.getElementById('ver'); const m = e && /refinement engine ([0-9.]+)/.exec(e.textContent); if (m) VERS.buildRefineEngine = m[1]; }
+  } catch (e) { /* not ready */ }
+}
+function loadFrame(app) { const f = frameEl(app); if (!f.getAttribute('src')) { f.addEventListener('load', () => shareRuntime(app)); f.setAttribute('src', PAGE[app]); } }
+async function frame(app) {
+  loadFrame(app);
+  const t0 = performance.now();
+  while (!bridge(app)) { if (performance.now() - t0 > 180000) throw new Error(NAME[app] + ' did not load.'); await sleep(200); }
+  return bridge(app);
+}
+window.__sxHub = {
+  // Each program asks this page for downloads: its own window.claude cannot save from inside a frame.
+  downloads() { return SHARED_CLAUDE.use('downloads'); },
+  ready(app) {
+    FR[app] = true; shareRuntime(app); readVersion(app); pushSample();
+    const b = bridge(app);
+    try { if (b && SEQ && b.setSeq) b.setSeq(SEQ.text, SEQ.fname); if (b && MODEL && app === 'mr') b.loadModel(MODEL.name, MODEL.text); } catch (e) { /* program still starting */ }
+    if (app === 'process') refreshInputs();
+  },
+  onResult(app) { onProgramResult(app).catch((e) => toast(e.message)); },
+};
+
+// ---------------------------------------------------------------- tabs
+let current = 'process';
+function showTab(app, noHash) {
+  current = app;
+  for (const a of APPS) { $('pane-' + a).hidden = a !== app; $('tab-' + a).setAttribute('aria-selected', a === app ? 'true' : 'false'); }
+  loadFrame(app);
+  if (!noHash) { try { history.replaceState(null, '', '#' + app); } catch (e) { /* ignore */ } }
+  sizeFrames();
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.app)));
+function sizeFrames() { document.documentElement.style.setProperty('--top-h', $('head').offsetHeight + 'px'); }
+window.addEventListener('resize', sizeFrames);
+$('pipeToggle').addEventListener('click', () => { const g = $('pipeGrid'), open = g.hidden; g.hidden = !open; $('pipeToggle').textContent = open ? 'Hide pipeline panel' : 'Show pipeline panel'; $('pipeToggle').setAttribute('aria-expanded', String(open)); });
+
+// ---------------------------------------------------------------- inputs: sample name, model, sequence
+let procSum = null;
+function imagePrefix() { return procSum && procSum.hasImages && !procSum.demo ? clean(procSum.name) : ''; }
+function sampleName() { return clean($('sampleName').value) || imagePrefix() || 'sample'; }
+function renderSample() {
+  const typed = clean($('sampleName').value), pre = imagePrefix(), n = sampleName();
+  $('sampleName').placeholder = pre ? pre + '  (image prefix)' : 'from the image prefix';
+  $('sampleNote').innerHTML = typed ? `Every file starts with <b>${esc(n)}</b>, followed by the step.` : pre ? `Empty, so the image prefix <b>${esc(pre)}</b> is used.` : 'Leave empty to use the prefix of the X-ray images.';
+  $('filesPreview').innerHTML = [n + '_process.zip', n + '_mr.zip', n + '_build_<date>.zip', n + '_refined_<date>.zip'].map((f) => `<code>${esc(f)}</code>`).join('');
+}
+function pushSample() {
+  const n = sampleName(), typed = clean($('sampleName').value);
+  for (const app of APPS) { const b = bridge(app); if (!b || !b.setSample) continue;
+    if (app === 'process') { if (typed) b.setSample(typed); } else if (n !== 'sample' || typed) b.setSample(n); }
+}
+$('sampleName').addEventListener('input', () => { clearTimeout(renderSample._t); renderSample._t = setTimeout(() => { renderSample(); pushSample(); }, 250); });
+
+function refreshInputs() {
+  const pb = bridge('process'); if (pb) procSum = pb.summary();
+  const has = procSum && procSum.hasImages && !procSum.demo;
+  $('imgSt').textContent = has ? 'loaded' : procSum && procSum.demo ? 'demo data' : 'missing';
+  $('imgSt').className = 'st ' + (has ? 'ok' : 'miss');
+  $('imgNote').innerHTML = has ? `<b>${esc(procSum.name)}</b> is loaded in Process.` : procSum && procSum.demo ? 'Process is showing its demo images. Drop your own images in the Process panel below.' : 'Choose a folder, files or an archive in the Process panel below; datasets are found automatically.';
+  if (has && ST.images.st === 'idle') setNode('images', 'good', procSum.name, 'Images loaded in Sextant Process.');
+  renderSample();
+  const mb = bridge('mr'), ms = mb && mb.summary();
+  const hasModel = !!MODEL || (ms && ms.hasModel);
+  $('modelSt').textContent = hasModel ? 'loaded' : 'missing'; $('modelSt').className = 'st ' + (hasModel ? 'ok' : 'miss');
+}
+setInterval(refreshInputs, 1500);
+
+let MODEL = null, SEQ = null;
+function dropzone(zone, input, onFile) {
+  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) onFile(f); });
+  input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) onFile(f); });
+}
+// coordinate files inside a .zip (a Sextant result or bundle, or a zipped PDB): [{name, text}], the refined model
+// rather than the copy kept under input/ when both are there
+async function modelsFromZip(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Not a zip archive.');
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const dec = new TextDecoder(), out = [];
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const base = name.split('/').pop(); if (!/\.(pdb|ent|cif|mmcif)$/i.test(base) || /^\._/.test(base)) continue;
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), raw = buf.slice(start, start + csize);
+    let data; if (method === 0) data = raw; else if (method === 8) data = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); else continue;
+    const text = dec.decode(data); if (!/^(ATOM|HETATM)/m.test(text) && !/_atom_site\./.test(text)) continue;
+    out.push({ name: base, text, input: /(^|\/)input\//i.test(name) });
+  }
+  const main = out.filter((m) => !m.input);
+  return main.length ? main : out;
+}
+async function readText(f) {
+  let buf = await f.arrayBuffer(); const u = new Uint8Array(buf);
+  if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new TextDecoder().decode(buf);
+}
+dropzone($('modelDrop'), $('modelFile'), async (f) => {
+  try {
+    let text, name;
+    if (/\.zip$/i.test(f.name)) { const ms = await modelsFromZip(await f.arrayBuffer()); if (!ms.length) throw new Error('no PDB or mmCIF model inside the zip'); text = ms[0].text; name = ms[0].name; }
+    else { text = await readText(f); name = f.name.replace(/\.gz$/i, ''); }
+    if (!/^(ATOM|HETATM)/m.test(text) && !/_atom_site\./.test(text)) throw new Error('no atoms found');
+    MODEL = { name, text };
+    const nAtoms = (text.match(/^(ATOM|HETATM)/gm) || []).length;
+    $('modelNote').hidden = false; $('modelNote').innerHTML = `<b>${esc(name)}</b>${nAtoms ? ' · ' + nAtoms.toLocaleString('en-US') + ' atoms' : ''} · sent to Sextant MR`;
+    const mb = await frame('mr'); mb.loadModel(name, text); refreshInputs(); toast('Search model sent to Sextant MR');
+  } catch (e) { toast('Could not read ' + f.name + ': ' + e.message); }
+});
+function parseSeq(text) {
+  const t = String(text || '').trim(); if (!t) return null;
+  const recs = []; let cur = null;
+  for (const line of t.split(/\r?\n/)) { if (line.startsWith('>')) { cur = { name: line.slice(1).trim(), seq: '' }; recs.push(cur); } else { if (!cur) { cur = { name: 'target', seq: '' }; recs.push(cur); } cur.seq += line.replace(/[^A-Za-z]/g, '').toUpperCase(); } }
+  const ok = recs.filter((r) => r.seq.length);
+  return ok.length ? { text: t.startsWith('>') ? t : '>target\n' + t, recs: ok } : null;
+}
+function setSeqText(text, fname) {
+  SEQ = parseSeq(text); if (SEQ) SEQ.fname = fname || 'target.fasta';
+  $('seqSt').textContent = SEQ ? 'loaded' : 'optional'; $('seqSt').className = 'st ' + (SEQ ? 'ok' : 'opt');
+  $('seqNote').textContent = SEQ ? `${SEQ.recs.length} chain${SEQ.recs.length > 1 ? 's' : ''} · ${SEQ.recs.reduce((a, r) => a + r.seq.length, 0)} residues · sent to MR, Build and Refine` : 'Used by MR (copies, identity), Build and Refine.';
+  for (const app of ['mr', 'build', 'refine']) { const b = bridge(app); if (b && b.setSeq) { try { b.setSeq(SEQ ? SEQ.text : '', SEQ ? SEQ.fname : ''); } catch (e) { /* program not ready */ } } }
+}
+$('seqText').addEventListener('input', () => { clearTimeout(setSeqText._t); setSeqText._t = setTimeout(() => setSeqText($('seqText').value), 400); });
+$('seqLoad').addEventListener('click', () => $('seqFile').click());
+$('seqFile').addEventListener('change', async () => { const f = $('seqFile').files[0]; $('seqFile').value = ''; if (!f) return; const t = await readText(f); $('seqText').value = t.trim(); setSeqText(t, f.name); });
+$('seqClear').addEventListener('click', () => { $('seqText').value = ''; setSeqText(''); });
+
+// ---------------------------------------------------------------- evaluations (colour = how safe the automatic decision is)
+function evalProcess(s) {
+  procSum = s;
+  if (s.hasImages) {
+    const unc = !s.demo && s.calibration && !s.calibration.validated;
+    setNode('images', s.demo || unc ? 'warn' : 'good', s.name + (s.demo ? ' (demo)' : unc ? ' · setup not calibrated' : ''), s.demo ? 'These are the built-in demo images.' : unc ? s.calibration.message : 'Images read.');
+    if (unc && !evalProcess._warned) { evalProcess._warned = s.name; plog('warn', 'Images: ' + s.calibration.message); }
+  }
+  if (s.index) {
+    const fr = s.index.indexedFrac, p = s.index.chosen.prob, best = s.index.chosen.sym === s.index.best.sym;
+    const st = fr >= 0.7 && p >= 0.8 && best ? 'good' : fr >= 0.4 && p >= 0.5 ? 'warn' : 'bad';
+    setNode('index', st, `${s.index.chosen.sym} · ${pct(p, 0)} · ${pct(fr, 0)} indexed`, `${pct(fr)} of ${s.index.nSpots} spots indexed; lattice ${s.index.chosen.sym} with probability ${pct(p)}.`, s.index);
+  }
+  if (s.sym) {
+    const ch = s.sym.chosen, it = s.sym.list.find((g) => g.number === ch.number) || {}, en = it.enantiomorph || null;
+    const enIt = en ? s.sym.list.find((g) => g.name === en) : null, pPair = ch.p + (enIt ? enIt.p : 0);
+    if (en) {
+      const st = pPair >= 0.8 ? 'good' : pPair >= 0.5 ? 'warn' : 'bad';
+      setNode('sg', st, `${ch.name} / ${en} · ${pct(pPair, 0)} · MR decides`, `${ch.name} and ${en} are enantiomorphs: they give identical intensities, so the data cannot tell them apart (${pct(ch.p)} and ${pct(enIt ? enIt.p : 0)}, ${pct(pPair)} together). Molecular replacement tests both.`, s.sym);
+    } else {
+      const st = ch.p >= 0.8 ? 'good' : ch.p >= 0.5 ? 'warn' : 'bad';
+      setNode('sg', st, `${ch.name} · ${pct(ch.p, 0)}`, `Space group ${ch.name} with probability ${pct(ch.p)}.`, s.sym);
+    }
+  }
+  if (s.result) {
+    const r = s.result, c = r.compl, oc = r.outerCompl;
+    const st = c >= 90 && (oc == null || oc >= 75) ? 'good' : c >= 80 ? 'warn' : 'bad';
+    setNode('scale', st, `${fx(r.dcut)} Å · ${fx(c, 1)}% complete · CC½ ${fx(r.cchalf, 3)}${r.isa != null ? ' · ISa ' + (r.isa > 100 ? '>100' : fx(r.isa, 1)) : ''}`, `${r.isa != null ? 'ISa ' + (r.isa > 100 ? '> 100' : fx(r.isa, 1)) + ' (asymptotic I/σ, Diederichs 2010). ' : ''}Resolution cut at ${fx(r.dcut)} Å (${r.criterion === 'isig' ? 'I/σ' : r.criterion === 'manual' ? 'manual' : 'CC½'}); completeness ${fx(c, 1)}% overall${oc != null ? ', ' + fx(oc, 1) + '% in the outer shell' : ''}.`, r);
+    const P = (r.path || []).filter((x) => x.level === 'warn' || x.level === 'bad'), bad = P.filter((x) => x.level === 'bad');
+    setNode('path', bad.length ? 'bad' : P.length ? 'warn' : 'good', bad.length ? bad.map((x) => x.title).join(', ') : P.length ? P.length + ' to check' : 'none found', P.map((x) => x.title).join('; ') || 'Twinning, tNCS, ice and damage checks passed.', r.path || []);
+  }
+}
+function mrLevel(r) { return r && r.solutions && r.solutions.length ? Math.min(...r.solutions.map((s) => s.level)) : -1; }
+function evalMR(r, note) {
+  const L = mrLevel(r), n = r.solutions.length, best = r.solutions.reduce((a, s) => (s.tfz > a.tfz ? s : a), r.solutions[0]);
+  const st = L >= 2 ? 'good' : L === 1 ? 'warn' : 'bad';
+  setNode('mr', st, `${n} cop${n > 1 ? 'ies' : 'y'} · TFZ ${fx(best.tfz, 1)} · ${r.solutions.map((s) => s.label).join(', ')}`, (note ? note + ' ' : '') + `Final CC ${fx(r.ccFinal, 3)}.`, r);
+  return st;
+}
+function decideBuild(r) {
+  const mode = P.buildChoice || $('buildMode').value, id = r && r.ident;
+  if (mode === 'always') return { run: true, st: 'good', val: 'build · chosen', why: 'Model building was switched on.' };
+  if (mode === 'never') return { run: false, st: 'good', val: 'skip · chosen', why: 'Model building was switched off.' };
+  if (!id) return { run: false, st: 'warn', val: 'skip · identity unknown', why: 'No target sequence was given, so the identity between the search model and the crystal cannot be checked. Build was skipped on the assumption that the model is the same protein.' };
+  const ident = id.identity, cov = id.coverageTarget;
+  if (ident >= 0.995 && cov >= 0.95) return { run: false, st: 'good', val: `skip · ${pct(ident)} identical`, why: `The placed model is ${pct(ident)} identical to the target over ${pct(cov, 0)} of its sequence, so refinement alone is enough.` };
+  if (ident >= 0.995) return { run: true, st: 'warn', val: `build · covers ${pct(cov, 0)}`, why: `Identical sequence, but the model covers only ${pct(cov, 0)} of the target; Build will try to add the missing parts.` };
+  return { run: true, st: ident < 0.9 ? 'good' : 'warn', val: `build · ${pct(ident)} identity`, why: `The model is ${pct(ident)} identical to the target, so side chains and loops must be rebuilt.` };
+}
+function evalBuild(r) {
+  const h = r.build && r.build.history || [], start = h.find((x) => x.stage === 'model') || h[0];
+  const f = r.rfree, s0 = start ? start.rfree : (r.start && r.start.rfree);
+  const st = f > 0.45 ? 'bad' : s0 != null && f < s0 - 0.005 ? 'good' : 'warn';
+  setNode('build', st, `R-free ${s0 != null ? pct(s0) + ' → ' : ''}${pct(f)}`, `Best cycle ${r.build ? r.build.bestCycle : '—'}; R-work ${pct(r.rwork)}, R-free ${pct(f)}.`, r);
+}
+function expectedRfree(d) { return !isFinite(d) ? 0.30 : d < 1.8 ? 0.24 : d < 2.3 ? 0.27 : d < 2.8 ? 0.29 : d < 3.3 ? 0.32 : 0.35; }
+function evalRefine(r) {
+  const gap = r.rfree - r.rwork, exp = expectedRfree(r.dmin), ro = r.rama && r.rama.n ? r.rama.outlier / r.rama.n : null;
+  let st = 'good';
+  if (r.rfree > exp + 0.07 || gap > 0.12 || (ro != null && ro > 0.05)) st = 'bad';
+  else if (r.rfree > exp || gap > 0.07 || (ro != null && ro > 0.01)) st = 'warn';
+  setNode('refine', st, `R ${pct(r.rwork)} / R-free ${pct(r.rfree)}`, `R-free ${pct(r.rfree)} at ${fx(r.dmin)} Å (typical ≤ ${pct(exp, 0)}), gap ${pct(gap)}${ro != null ? ', Ramachandran outliers ' + pct(ro) : ''}.`, Object.assign({ exp, gap, ro }, r));
+}
+
+// ---------------------------------------------------------------- the pipeline
+const P = { running: false, stop: false, t0: 0, timer: null, stage: '', buildChoice: null, handoff: null, run: null };
+
+// ---------------------------------------------------------------- GPU and run record (for the exported summary)
+const GPU = { available: !!navigator.gpu, vendor: null, architecture: null, device: null, description: null, features: null, maxBufferMB: null };
+(async () => {
+  try {
+    if (!navigator.gpu) { $('gpuNote').textContent = 'No WebGPU in this browser: the programs run on the CPU.'; return; }
+    const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!ad) { $('gpuNote').textContent = 'WebGPU is present but no GPU adapter was granted.'; return; }
+    const inf = ad.info || (ad.requestAdapterInfo ? await ad.requestAdapterInfo() : {}) || {};
+    Object.assign(GPU, { vendor: inf.vendor || null, architecture: inf.architecture || null, device: inf.device || null, description: inf.description || null, features: [...ad.features].sort(), maxBufferMB: Math.round(ad.limits.maxBufferSize / 1048576) });
+    const label = [GPU.description, GPU.vendor, GPU.architecture, GPU.device].filter(Boolean).join(' · ');
+    $('gpuNote').innerHTML = `GPU: <b>${esc(label || 'WebGPU adapter (the browser hides the model)')}</b>`;
+    APPS.forEach(shareRuntime);
+    const pb = await frame('process'); const gi = pb.gpuInfo ? await pb.gpuInfo() : null;
+    if (gi && gi.info) { GPU.processAdapter = gi.info; GPU.software = !!gi.software; if (!label || gi.info.length > label.length) $('gpuNote').innerHTML = `GPU: <b>${esc(gi.info)}</b>${gi.software ? ' (software renderer)' : ''}`; }
+  } catch (e) { $('gpuNote').textContent = 'GPU could not be identified: ' + e.message; }
+})();
+function stageStart(app) { if (!P.run) return; P.run.stages[app] = { start: new Date().toISOString(), t0: performance.now() }; }
+function stageEnd(app, extra) {
+  const s = P.run && P.run.stages[app]; if (!s || s.end) return;
+  s.end = new Date().toISOString(); s.seconds = +((performance.now() - s.t0) / 1000).toFixed(1); delete s.t0; if (extra) Object.assign(s, extra);
+  plog('good', `${NAME[app]} took ${fmtDur(s.seconds)}`);
+}
+function fmtDur(s) { return s < 60 ? s.toFixed(0) + ' s' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s'; }
+function summaries() { const o = {}; for (const a of APPS) { const b = bridge(a); try { o[a] = b ? b.summary() : null; } catch (e) { o[a] = { error: e.message }; } } return o; }
+function runRecord() {
+  const r = P.run || {}; const sums = summaries();
+  return {
+    format: 'sextant-pipeline-run', formatVersion: 1, program: 'Sextant Pipeline', version: '0.1.13', versions: Object.assign({}, VERS),
+    sample: r.sample || sampleName(), startedFrom: r.from || null, startedAt: r.startedAt || null, finishedAt: r.finishedAt || null,
+    totalSeconds: r.totalSeconds != null ? r.totalSeconds : null, outcome: r.outcome || null,
+    gpu: Object.assign({}, GPU, { mrBackend: sums.mr && sums.mr.backend || null, buildBackend: sums.build && sums.build.backend || null, refineBackend: sums.refine && sums.refine.backend || null }),
+    browser: navigator.userAgent, hardwareThreads: navigator.hardwareConcurrency || null, deviceMemoryGB: navigator.deviceMemory || null,
+    inputs: { images: sums.process && sums.process.name, searchModel: MODEL ? MODEL.name : (sums.mr && sums.mr.modelName) || null, sequence: SEQ ? SEQ.recs.map((q) => ({ name: q.name, length: q.length || q.seq.length, seq: q.seq })) : null, buildMode: $('buildMode').value, stopAtRed: $('optStop').checked, tryEnantiomorph: $('optEnant').checked },
+    timing: r.stages || {},
+    flowchart: ORDER.map((id) => ({ step: id, label: NODES[id].label, program: NAME[NODES[id].app], state: ST[id].st, value: ST[id].val, reason: ST[id].why })),
+    results: sums, log: LOG.slice(),
+  };
+}
+$('exportBtn').addEventListener('click', async () => {
+  const rec = runRecord(), name = `${rec.sample}_pipeline_run.json`, text = JSON.stringify(rec, null, 1) + '\n';
+  const note = (t) => { $('exportNote').textContent = t; toast(t); };
+  const copy = async (why) => { try { await navigator.clipboard.writeText(text); note(why + ' The summary was copied to the clipboard instead: paste it into the chat.'); } catch (e) { note(why + ' Copying was blocked too.'); } };
+  note('Asking the viewer for downloads…');
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+  if (!dl) return copy('Downloads are not available in this view.');
+  note('Waiting for you to confirm the save of ' + name + '…');
+  try {
+    const res = await Promise.race([dl.save({ filename: name, data: text }), new Promise((_, rej) => setTimeout(() => rej({ code: 'no_prompt' }), 20000))]);
+    note('Saved ' + name + ' (' + (res && res.status || 'ok') + ').');
+  } catch (e) {
+    const c = e && e.code || String(e);
+    if (c === 'declined') return note('Save declined.');
+    copy('Save did not go through (' + c + ').');
+  }
+});
+// ---------------------------------------------------------------- automatic saving of every step
+const AS = { on: false, dir: null, queue: Promise.resolve() };
+try { AS.on = localStorage.getItem('sextantPipelineAutoSave') === '1'; } catch (e) { /* storage blocked */ }
+$('optAutoSave').checked = AS.on;
+function renderSaveNote() {
+  $('dirNote').innerHTML = AS.dir ? `Files go to the folder <b>${esc(AS.dir.name)}</b>.` : 'No folder: each step\'s .zip (and the run summary) is offered as a download; confirm each one.';
+  $('forgetDir').hidden = !AS.dir;
+}
+$('optAutoSave').addEventListener('change', () => { AS.on = $('optAutoSave').checked; try { localStorage.setItem('sextantPipelineAutoSave', AS.on ? '1' : '0'); } catch (e) { /* ignore */ } });
+$('pickDir').addEventListener('click', async () => {
+  if (typeof window.showDirectoryPicker !== 'function') { toast('This browser cannot write to a folder: files are downloaded instead.'); return; }
+  try { AS.dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'sextant-pipeline' }); renderSaveNote(); toast('Files will be saved in ' + AS.dir.name); }
+  catch (e) { if (e && e.name === 'AbortError') return; toast('A folder cannot be chosen here (' + (e && e.name === 'SecurityError' ? 'Claude blocks folder access for pages it shows' : (e && e.message) || e) + '). Files are downloaded instead.'); }
+});
+$('forgetDir').addEventListener('click', () => { AS.dir = null; renderSaveNote(); });
+renderSaveNote();
+async function writeOut(name, bytes) {
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (AS.dir) {
+    try { const fh = await AS.dir.getFileHandle(name.replace(/[\\/:*?"<>|]/g, '_'), { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); plog('good', `Saved ${name} in ${AS.dir.name}`); return; }
+    catch (e) { plog('warn', `Could not write ${name} in the folder (${e.message}); offering it as a download`); }
+  }
+  const dl = await SHARED_CLAUDE.use('downloads');
+  if (!dl) { plog('warn', `Downloads are not available here: ${name} was not saved`); return; }
+  try { await dl.save({ filename: name, data }); plog('good', `Saved ${name}`); } catch (e) { if (!(e && e.code === 'declined')) plog('warn', `${name} was not saved (${(e && e.code) || e})`); }
+}
+// capture the step's files now (the next step changes the programs), save them in the background, one after another
+async function autoSave(app) {
+  if (!AS.on) return;
+  try {
+    let z = null;
+    if (app === 'process') z = await (await frame('process')).exportZip();
+    else { const b = bridge(app); if (b && b.bundle) z = await b.bundle(); }
+    if (!z || !z.bytes) return;
+    const bytes = z.bytes instanceof Uint8Array ? z.bytes.slice() : new Uint8Array(z.bytes);
+    const name = /\.zip$/i.test(z.name) ? z.name : z.name + '.zip';
+    AS.queue = AS.queue.then(() => writeOut(name, bytes));
+  } catch (e) { plog('warn', `${NAME[app]}: files not captured for saving (${e.message})`); }
+}
+function autoSaveSummary() {
+  if (!AS.on) return;
+  const rec = runRecord(), name = `${rec.sample}_pipeline_run.json`, bytes = new TextEncoder().encode(JSON.stringify(rec, null, 1) + '\n');
+  AS.queue = AS.queue.then(() => writeOut(name, bytes));
+}
+// ---------------------------------------------------------------- clear all
+let clearArmed = 0;
+$('clearAllBtn').addEventListener('click', async () => {
+  if (P.running) { toast('Stop the pipeline first.'); return; }
+  if (Date.now() - clearArmed > 4000) { clearArmed = Date.now(); $('clearAllBtn').textContent = 'Click again to clear everything'; setTimeout(() => { $('clearAllBtn').textContent = 'Clear all and start again'; }, 4000); return; }
+  clearArmed = 0; $('clearAllBtn').textContent = 'Clear all and start again';
+  MODEL = null; SEQ = null; procSum = null; P.run = null; P.handoff = null; P.mr = null; selNode = null;
+  $('sampleName').value = ''; $('seqText').value = ''; setSeqText('');
+  $('modelNote').hidden = true; $('modelNote').textContent = '';
+  LOG.length = 0; $('plog').innerHTML = ''; $('plogCount').textContent = '';
+  $('assist').hidden = true; $('exportBtn').disabled = true; $('exportNote').textContent = 'After a run: sample, inputs, time per step, GPU, every metric and decision, and the log, in one file.';
+  stageLine('Not started. Click any coloured step to open its decision.'); $('timeLine').textContent = '';
+  resetFrom('images');
+  for (const app of APPS) { const f = frameEl(app); FR[app] = false; if (f.getAttribute('src')) { try { f.contentWindow.location.reload(); } catch (e) { f.setAttribute('src', PAGE[app]); } } }
+  renderSample(); refreshInputs(); showTab('process');
+  toast('Everything cleared');
+});
+class Halt extends Error {}
+function stageLine(t) { $('stageLine').innerHTML = t; }
+function setRunning(on) {
+  P.running = on; $('runBtn').hidden = on; $('stopBtn').hidden = !on;
+  $('runPill').classList.toggle('run', on); $('runPillText').textContent = on ? 'Pipeline running' : 'Idle';
+  clearInterval(P.timer);
+  if (on) { P.t0 = performance.now(); P.timer = setInterval(() => { const s = (performance.now() - P.t0) / 1000; $('timeLine').textContent = s < 60 ? s.toFixed(0) + ' s' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s'; }, 500); }
+}
+function check() { if (P.stop) throw new Halt('Stopped by you.'); }
+function haltIfRed(st, why) { if (st === 'bad' && $('optStop').checked) throw new Halt(why); }
+
+async function stageProcess() {
+  P.stage = 'process'; const pb = await frame('process'); let s = pb.summary();
+  if (!s.hasImages || s.demo) { setNode('images', 'bad', s.demo ? 'demo images' : 'no images', 'Load your diffraction images in the Process panel below, then run again.'); throw new Halt('Load your own diffraction images in Process first.'); }
+  pushSample();
+  { const unc = s.calibration && !s.calibration.validated; setNode('images', unc ? 'warn' : 'good', s.name + (unc ? ' · setup not calibrated' : ''), unc ? s.calibration.message : 'Images read.'); if (unc && evalProcess._warned !== s.name) { evalProcess._warned = s.name; plog('warn', 'Images: ' + s.calibration.message); } }
+  ['index', 'sg', 'scale', 'path'].forEach((id) => setNode(id, 'run', 'working…'));
+  stageLine('<b>Process</b> · spots, indexing, integration, symmetry and scaling');
+  plog('run', `Process started on ${s.name} (sample ${sampleName()})`);
+  s = await pb.runAll(); evalProcess(s);
+  plog(ST.index.st, `Indexing: ${ST.index.val}`); plog(ST.sg.st, `Space group: ${ST.sg.val}`); plog(ST.scale.st, `Scaling: ${ST.scale.val}`); plog(ST.path.st, `Pathologies: ${ST.path.val}`);
+  haltIfRed(ST.index.st, 'Indexing is unreliable. Check the lattice in Process.');
+}
+async function feedMR(mb) {
+  const pb = await frame('process'); const z = await pb.exportZip();
+  await mb.loadData(z.name, z.bytes); plog('good', `${z.name} → Sextant MR`);
+}
+async function stageMR(fromProcess) {
+  check(); P.stage = 'mr';
+  const mb = await frame('mr');
+  if (fromProcess) await feedMR(mb);
+  if (MODEL) { const ms0 = mb.summary(); if (ms0.modelName !== MODEL.name) mb.loadModel(MODEL.name, MODEL.text); }
+  if (SEQ) mb.setSeq(SEQ.text, SEQ.fname);
+  pushSample();
+  if (!mb.summary().hasModel) { setNode('mr', 'bad', 'no search model', 'Add a search model (PDB or mmCIF) in the pipeline panel, then continue from MR.'); throw new Halt('A search model is needed for MR.'); }
+  setNode('mr', 'run', 'searching…'); stageLine('<b>MR</b> · rotation and translation search on the GPU');
+  plog('run', 'Molecular replacement started');
+  let r = await mb.run(); let st = evalMR(r);
+  plog(st, `MR: ${ST.mr.val}`);
+  // space group: Sextant MR scores every space group of the point group (screw axes and enantiomorphs) on the first copy
+  if (r.sgTests && r.sgTests.length > 1) {
+    const tests = r.sgTests.slice().sort((a, b) => b.cc - a.cc).map((t) => `${t.name} CC ${fx(t.cc, 3)}${t.clash > 0.1 ? ' (clash)' : ''}`).join(', ');
+    const used = r.spgName || (r.sg && r.sg.name), second = r.sgTests.filter((t) => t.name !== used).sort((a, b) => b.cc - a.cc)[0], first = r.sgTests.find((t) => t.name === used);
+    const margin = first && second ? first.cc - second.cc : 1, decisive = margin >= 0.05;
+    const why = r.sg ? `Process chose ${r.sg.from} from the systematic absences; MR tried all ${r.sgTests.length} space groups of the point group and ${r.sg.name} placed the model far better. Scores: ${tests}.` : `MR tried all ${r.sgTests.length} space groups of the point group and kept ${used}. Scores: ${tests}.`;
+    setNode('sg', decisive ? 'good' : 'warn', `${used} · chosen by MR${decisive ? '' : ' (close)'}`, why + (decisive ? '' : ' The best two scored almost the same: check the map before trusting the space group.'), procSum && procSum.sym);
+    plog(decisive ? 'good' : 'warn', (r.sg ? `Space group changed by MR: ${r.sg.from} → ${r.sg.name}. ` : `Space group confirmed by MR: ${used}. `) + tests);
+  }
+  P.mr = r; haltIfRed(st, 'MR did not find a convincing solution.');
+  return r;
+}
+async function stageBuild(mrRes) {
+  check(); P.stage = 'build';
+  const d = decideBuild(mrRes || (bridge('mr') && bridge('mr').summary()));
+  setNode('bdec', d.st, d.val, d.why); plog(d.st, `Build decision: ${d.val}`);
+  const mb = await frame('mr'); const mz = await mb.bundle();
+  if (!d.run) { setNode('build', 'skip', 'skipped', d.why); P.handoff = mz; return; }
+  const bb = await frame('build');
+  await bb.loadBundle(mz.name, mz.bytes); plog('good', `${mz.name} → Sextant Build`);
+  if (SEQ) bb.setSeq(SEQ.text, SEQ.fname); pushSample();
+  setNode('build', 'run', 'building…'); stageLine('<b>Build</b> · iterative building and refinement');
+  const r = await bb.run(); evalBuild(r); plog(ST.build.st, `Build: ${ST.build.val}`);
+  P.handoff = await bb.bundle();
+}
+async function stageRefine() {
+  check(); P.stage = 'refine';
+  if (!P.handoff) { const bb = bridge('build'), bs = bb && bb.summary(); P.handoff = ST.build.st !== 'skip' && bs && bs.rfree != null ? await bb.bundle() : await (await frame('mr')).bundle(); }
+  const rb = await frame('refine');
+  await rb.loadBundle(P.handoff.name, P.handoff.bytes); plog('good', `${P.handoff.name} → Sextant Refine`);
+  if (SEQ) rb.setSeq(SEQ.text, SEQ.fname); pushSample();
+  setNode('refine', 'run', 'refining…'); stageLine('<b>Refine</b> · final refinement, waters and validation');
+  const r = await rb.run(); evalRefine(r); plog(ST.refine.st, `Refine: ${ST.refine.val}`);
+}
+async function runPipeline(from) {
+  if (P.running) return;
+  P.stop = false; setRunning(true); $('assist').hidden = true; selNode = null;
+  const k = { process: 'images', mr: 'mr', build: 'bdec', refine: 'refine' }[from];
+  resetFrom(k); if (from !== 'refine') P.handoff = null;
+  plog('run', `Pipeline started from ${NAME[from]} · sample ${sampleName()} · ${APPS.map((a) => NAME[a].replace('Sextant ', '') + ' ' + (VERS[a] || '?')).join(', ')}`);
+  P.run = { sample: sampleName(), from: NAME[from], startedAt: new Date().toISOString(), t0: performance.now(), stages: {} };
+  $('exportBtn').disabled = true;
+  try {
+    if (from === 'process') { stageStart('process'); await stageProcess(); stageEnd('process'); await autoSave('process'); }
+    let mr = null;
+    if (from === 'process' || from === 'mr') { stageStart('mr'); mr = await stageMR(from === 'process'); stageEnd('mr', { searchSeconds: mr && mr.searchTimeS != null ? +(+mr.searchTimeS).toFixed(1) : null, backend: mr && mr.backend || null }); await autoSave('mr'); }
+    if (from !== 'refine') { stageStart('build'); await stageBuild(mr); const bs = bridge('build') && bridge('build').summary(); if (ST.build.st === 'skip') { P.run.stages.build.skipped = true; P.run.stages.build.reason = ST.bdec.why; } stageEnd('build', ST.build.st !== 'skip' && bs ? { backend: bs.backend || null, engineSeconds: bs.elapsedS != null ? +(+bs.elapsedS).toFixed(1) : null } : null); if (ST.build.st !== 'skip') await autoSave('build'); }
+    stageStart('refine'); await stageRefine(); { const rs = bridge('refine') && bridge('refine').summary(); stageEnd('refine', rs ? { backend: rs.backend || null, engineSeconds: rs.elapsedS != null ? +(+rs.elapsedS).toFixed(1) : null } : null); await autoSave('refine'); }
+    P.run.outcome = 'finished';
+    stageLine(`<b>Done</b> · ${esc(sampleName())}: ${esc(ST.refine.val)}. Downloads are on each program's tab.`); plog('good', 'Pipeline finished');
+    const firstFlag = ORDER.find((id) => ST[id].st === 'bad') || ORDER.find((id) => ST[id].st === 'warn');
+    toast(firstFlag ? 'Pipeline finished · check the coloured steps' : 'Pipeline finished');
+  } catch (e) {
+    const where = P.stage ? NAME[P.stage] : 'Pipeline';
+    for (const id of ORDER) if (ST[id].st === 'run') setNode(id, e instanceof Halt ? 'idle' : 'bad', e instanceof Halt ? 'stopped' : 'error', e.message);
+    stageLine(`<b>Stopped</b> · ${esc(e.message)}`); plog('bad', `${where}: ${e.message}`);
+    const red = ORDER.find((id) => ST[id].st === 'bad'); if (red) openNode(red, true);
+    P.run.outcome = 'stopped: ' + e.message;
+  }
+  P.run.finishedAt = new Date().toISOString(); P.run.totalSeconds = +((performance.now() - P.run.t0) / 1000).toFixed(1); delete P.run.t0;
+  plog('good', `Total ${fmtDur(P.run.totalSeconds)}`);
+  autoSaveSummary();
+  $('exportBtn').disabled = false;
+  setRunning(false);
+}
+$('runBtn').addEventListener('click', () => runPipeline('process'));
+setTimeout(() => APPS.forEach(loadFrame), 1200);
+$('stopBtn').addEventListener('click', () => {
+  P.stop = true; stageLine('<b>Stopping</b> · after the current step');
+  const app = P.stage; try { const d = frameEl(app).contentWindow.document; const b = d.getElementById('stopBtn'); if (b && !b.hidden) b.click(); } catch (e) { /* nothing to stop */ }
+});
+
+// ---------------------------------------------------------------- outputs handed on when programs are run by hand
+async function onProgramResult(app) {
+  if (P.running) return;
+  const b = bridge(app); if (!b) return;
+  if (app === 'process') { const s = b.summary(); evalProcess(s); refreshInputs(); if (!$('optChain').checked || !s.result) return; const mb = await frame('mr'); await feedMR(mb); toast('Process output loaded into MR'); }
+  else if (app === 'mr') { const s = b.summary(); if (!s.solutions) return; evalMR(s); P.mr = s; const d = decideBuild(s); setNode('bdec', d.st, d.val, d.why);
+    if (!$('optChain').checked) return; const mz = await b.bundle(); P.handoff = mz;
+    const bb = await frame('build'); await bb.loadBundle(mz.name, mz.bytes); const rb = await frame('refine'); await rb.loadBundle(mz.name, mz.bytes);
+    if (SEQ) { bb.setSeq(SEQ.text, SEQ.fname); rb.setSeq(SEQ.text, SEQ.fname); } pushSample(); plog('good', `${mz.name} → Build and Refine`); toast('MR output loaded into Build and Refine'); }
+  else if (app === 'build') { const s = b.summary(); if (s.rfree == null) return; evalBuild(s); if (!$('optChain').checked) return; const z = await b.bundle(); P.handoff = z; const rb = await frame('refine'); await rb.loadBundle(z.name, z.bytes); pushSample(); plog('good', `${z.name} → Sextant Refine`); toast('Build output loaded into Refine'); }
+  else if (app === 'refine') { const s = b.summary(); if (s.rfree != null) { evalRefine(s); $('exportBtn').disabled = false; } }
+}
+
+// ---------------------------------------------------------------- decision assistant
+function openNode(id, quiet) {
+  selNode = id; const N = NODES[id];
+  if (!quiet || current !== N.app) showTab(N.app);
+  setTimeout(() => { const b = bridge(N.app); if (b && b.focus) b.focus(N.focus); }, current === N.app ? 50 : 600);
+  renderAssist(id); $('assist').hidden = false; renderFlow();
+}
+$('asClose').addEventListener('click', () => { $('assist').hidden = true; selNode = null; renderFlow(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('assist').hidden) $('asClose').click(); });
+const STLABEL = { good: 'highly likely', warn: 'check this decision', bad: 'needs your decision', run: 'running', skip: 'skipped', idle: 'not run yet' };
+function act(label, fn, primary) { return { label, fn, primary }; }
+function cont(from, label) { return act(label || `Continue the pipeline from ${NAME[from].replace('Sextant ', '')}`, () => runPipeline(from), true); }
+function renderAssist(id) {
+  const N = NODES[id], s = ST[id], d = s.data;
+  const a = $('assist'); a.className = 'assist st-' + s.st;
+  $('asEb').textContent = `${NAME[N.app]} · ${STLABEL[s.st]}`; $('asTitle').textContent = N.label;
+  let html = `<p>${esc(s.why || 'This step has not run yet.')}</p>`; const acts = [];
+  if (id === 'images') { html += '<p>Images are loaded in the Process panel below the pipeline. The sample name defaults to their prefix.</p>'; acts.push(act('Show the image viewer', () => showTab('process'))); }
+  if (id === 'index' && d) {
+    html += `<div class="chips"><span class="chip">${pct(d.indexedFrac)} of ${d.nSpots} spots</span><span class="chip">cell ${d.chosen.cell ? d.chosen.cell.slice(0, 3).map((v) => fx(v, 1)).join(' ') : '—'}</span></div>`;
+    html += '<div class="alts">' + d.list.slice(0, 6).map((l) => `<div class="alt"><span class="nm">${esc(l.sym)}</span><span class="pb"><i style="width:${Math.max(1, 100 * l.prob).toFixed(0)}%"></i></span><span class="pv">${pct(l.prob)}</span></div>`).join('') + '</div>';
+    if (s.st !== 'good') html += '<p>Pick another lattice in the indexing table of Process (click its row). Then run the pipeline again; it reuses your choice.</p>';
+    acts.push(cont('process', 'Run the pipeline again'));
+  }
+  if (id === 'sg' && d) {
+    html += `<p>Choose the space group to use. Process rescales the data, then the pipeline continues with MR.</p><div class="alts">` + d.list.filter((g, i) => i < 6 || g.p > 0.01).slice(0, 8).map((g) =>
+      `<div class="alt"><span class="nm">${esc(g.name)}</span><span class="pb"><i style="width:${Math.max(1, 100 * g.p).toFixed(0)}%"></i></span><span class="pv">${pct(g.p)}</span><button class="mini-btn" type="button" data-sg="${g.number}"${g.number === d.chosen.number ? ' disabled' : ''}>${g.number === d.chosen.number ? 'in use' : 'Use'}</button></div>`).join('') + '</div>';
+    if (d.best.enantiomorph) html += `<p>${esc(d.best.name)} and ${esc(d.best.enantiomorph)} are enantiomorphs: intensities cannot separate them, only MR can.</p>`;
+    acts.push(cont('mr'));
+  }
+  if (id === 'scale' && d) {
+    html += `<div class="chips"><span class="chip">${fx(d.dcut)} Å</span><span class="chip">compl ${fx(d.compl, 1)}%</span><span class="chip">CC½ ${fx(d.cchalf, 3)}</span><span class="chip">I/σ ${fx(d.isig, 1)}</span>${d.isa != null ? `<span class="chip" title="asymptotic I/σ from the error model (Diederichs 2010)">ISa ${d.isa > 100 ? '&gt;100' : fx(d.isa, 1)}</span>` : ''}<span class="chip">mult ${fx(d.mult, 1)}</span>${d.outerCompl != null ? `<span class="chip">outer compl ${fx(d.outerCompl, 1)}%</span>` : ''}</div>`;
+    html += '<p>To change the cut-off, edit it in the Table 1 card of Process and press Apply and rescale. Then continue from MR.</p>';
+    acts.push(cont('mr'));
+  }
+  if (id === 'path' && d) {
+    const P2 = d.filter((x) => x.level === 'warn' || x.level === 'bad');
+    html += P2.length ? '<div class="path-items">' + P2.map((x) => `<div class="${x.level}"><b>${esc(x.title)}</b>${esc(x.detail)}</div>`).join('') + '</div>' : '';
+    if (P2.length) html += '<p>The pipeline does not stop for these. Twinning or tNCS can explain a weak MR result or a high R-free later.</p>';
+    acts.push(cont('mr'));
+  }
+  if (id === 'mr') {
+    if (d && d.solutions) html += '<div class="chips">' + d.solutions.map((x, i) => `<span class="chip">copy ${i + 1}: TFZ ${fx(x.tfz, 1)} · RFZ ${fx(x.rfz, 1)} · ${esc(x.label)}</span>`).join('') + '</div>';
+    if (s.st === 'bad' || s.st === 'warn') html += '<p>Options in the MR tab: trim the model (remove flexible loops or termini, lower the expected identity), change the number of copies, or change the resolution range. Run MR there, then continue with Build.</p>';
+    acts.push(cont('build', 'Accept this solution and continue')); acts.push(cont('mr', 'Run MR again from here'));
+  }
+  if (id === 'bdec') {
+    const md = (bridge('mr') && bridge('mr').summary()) || {};
+    if (md.ident) html += `<div class="chips"><span class="chip">identity ${pct(md.ident.identity)}</span><span class="chip">${md.ident.aligned} aligned</span><span class="chip">${pct(md.ident.coverageTarget, 0)} of the target</span></div>`;
+    else html += '<p>Add the target sequence in the pipeline panel to let the pipeline check identity.</p>';
+    acts.push(act('Build the model', () => { P.buildChoice = 'always'; runPipeline('build').finally(() => (P.buildChoice = null)); }, true));
+    acts.push(act('Skip Build, refine only', () => { P.buildChoice = 'never'; runPipeline('build').finally(() => (P.buildChoice = null)); }));
+  }
+  if (id === 'build') { if (d && d.build) html += '<div class="chips">' + d.build.history.map((h) => `<span class="chip">${h.stage === 'model' ? 'start' : 'cycle ' + h.cycle}: ${h.nRes} res · R-free ${pct(h.rfree)}</span>`).join('') + '</div>'; if (s.st !== 'good' && s.st !== 'idle') html += '<p>The rebuilt model did not lower R-free. Inspect it in Refinement mode in the Build tab, or skip Build and refine the MR model.</p>'; acts.push(cont('refine', 'Continue to Refine')); }
+  if (id === 'refine') {
+    if (d && d.rfree != null) html += `<div class="chips"><span class="chip">R-work ${pct(d.rwork)}</span><span class="chip">R-free ${pct(d.rfree)}</span><span class="chip">gap ${pct(d.gap)}</span><span class="chip">${fx(d.dmin)} Å</span>${d.ro != null ? `<span class="chip">Rama outliers ${pct(d.ro)}</span>` : ''}</div>`;
+    if (s.st === 'warn' || s.st === 'bad') html += '<p>Look at the difference map in the Refine tab: unmodelled ligands, wrong rotamers or a wrong space group raise R-free. The AI agent refiner and Refinement mode are there for these fixes.</p>';
+    acts.push(cont('refine', 'Refine again'));
+  }
+  html += '<div class="row" id="asActs"></div>';
+  $('asBody').innerHTML = html;
+  const row = $('asActs');
+  acts.forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (x.primary ? ' btn-primary' : ''); b.textContent = x.label; b.disabled = P.running; b.addEventListener('click', x.fn); row.appendChild(b); });
+  $('asBody').querySelectorAll('[data-sg]').forEach((b) => b.addEventListener('click', async () => {
+    if (P.running) return; const pb = await frame('process'); b.disabled = true; b.textContent = 'rescaling…';
+    try { const s2 = await pb.chooseSG(Number(b.dataset.sg)); evalProcess(s2); plog('warn', `You chose ${s2.sym.chosen.name}`); setNode('sg', 'good', `${s2.sym.chosen.name} · your choice`, `You chose ${s2.sym.chosen.name}.`, s2.sym); runPipeline('mr'); }
+    catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Use'; }
+  }));
+}
+
+// ---------------------------------------------------------------- start
+renderFlow(); renderSample();
+const h0 = (location.hash || '').replace('#', '');
+showTab(APPS.includes(h0) ? h0 : 'process', true);
+loadFrame('process');
+setTimeout(() => { for (const a of ['mr', 'build', 'refine']) loadFrame(a); }, 4000); // warm the other programs in the background
+sizeFrames();
+})();
+</script>
+
+<script id="sxlic">
+/* sxlic — licence banner kept on screen. Sextant is open source (GNU AGPL-3.0) and the site has no login any more, so the
+ * licence cookie of the old login gate ("sx_lic") is ignored and the header always shows the open-source notice. The top bar and the banner are kept together in one sticky masthead, so the licence stays on screen
+ * while the page scrolls; the sticky columns below are offset by the masthead's height. */
+(function () {
+  'use strict';
+  const LABEL = { academic: 'Open source · AGPL-3.0', industrial: 'Commercial licence' }; // vestigial: readLic() always returns null
+  function readLic() {
+    try {
+      const m = null; // no login on the site any more: old sx_lic cookies are ignored
+      if (!m) return null;
+      const o = JSON.parse(decodeURIComponent(m[1]));
+      return o && LABEL[o.l] ? { l: o.l, i: String(o.i || '').trim() } : null;
+    } catch (e) { return null; }
+  }
+  function applyLic(L) {
+    if (!L) return;
+    const text = LABEL[L.l] + (L.i ? ' · ' + L.i : '');
+    const chips = new Set();
+    document.querySelectorAll('#licChip').forEach((e) => chips.add(e));
+    document.querySelectorAll('#licPill, .hdr-lic').forEach((e) => { if (!e.querySelector('#licChip')) chips.add(e); });
+    chips.forEach((e) => { e.textContent = text; e.title = L.l === 'industrial' ? 'Industrial licence' + (L.i ? ' of ' + L.i : '') + ' — licence terms' : e.title; e.dataset.licence = L.l; });
+    const ban = document.getElementById('licBanner');
+    if (ban && L.l === 'industrial') {
+      const lead = ban.querySelector('.lic-row > span');
+      if (lead) lead.innerHTML = '<b>Industrial licence' + (L.i ? ' · ' + esc(L.i) : '') + '.</b> Licensed for commercial use under the Echo Life Sciences industrial licence. Questions: <a href="mailto:licences@echolifesciences.com">licences@echolifesciences.com</a>.';
+    }
+  }
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function masthead() {
+    if (document.documentElement.hasAttribute('data-embedded')) return; // inside the Pipeline / Beamline hub: no header
+    if (document.getElementById('masthead')) return; // the page has its own sticky masthead
+    const bar = document.querySelector('.topbar'); if (!bar) return;
+    if (getComputedStyle(bar.parentNode).position === 'sticky' || getComputedStyle(bar.parentNode).position === 'fixed') return; // already inside a sticky head
+    const ban = document.getElementById('licBanner');
+    const wrap = document.createElement('div'); wrap.id = 'sxMasthead';
+    bar.parentNode.insertBefore(wrap, bar); wrap.appendChild(bar);
+    if (ban) wrap.appendChild(ban);
+    const st = document.createElement('style');
+    st.textContent = '#sxMasthead{position:sticky;top:0;z-index:30}#sxMasthead>.topbar{position:relative;top:auto}' +
+      '.app>.sidebar,.app>.detector,.app>aside.sidebar,.app>aside.detector{top:var(--sx-hdr,56px)!important;max-height:calc(100vh - var(--sx-hdr,56px))!important}';
+    document.head.appendChild(st);
+    const set = () => document.documentElement.style.setProperty('--sx-hdr', Math.round(wrap.getBoundingClientRect().height) + 'px');
+    set();
+    try { new ResizeObserver(set).observe(wrap); } catch (e) { addEventListener('resize', set); }
+  }
+  function run() { masthead(); applyLic(readLic()); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+</script>
+<script id="sxagent">
+/* sxagent — lets the claude.ai page that embeds this artifact drive it (Claude working as an agent in the user's browser):
+ * the parent window posts {sxAgent: id, code: "<async function body>"} and receives {sxAgentReply: id, ok, value}. Only the
+ * direct parent frame on claude.ai is answered. The body runs in this page, so it reaches the hub and its program frames.
+ *
+ * Agent mode (window.sxA): every call from the agent re-reads its whole conversation, so the agent should call rarely and
+ * receive only what changed. The page therefore
+ *   - keeps a compact event journal (step started/finished, R-work/R-free, agent rounds, errors, toasts) — sxA.events(since);
+ *   - runs whole recipes on its own (sxA.run([...steps])): refine, build, agent rounds, trims, bundles, conditions,
+ *     without the agent clicking each step;
+ *   - can block up to ~40 s until something worth reading happens (sxA.wait(ms, types)), so one call replaces many polls;
+ *   - estimates when the running recipe will need the agent next (sxA.status().etaS), so the agent can sleep until then. */
+(function () {
+  'use strict';
+  const OK = /^https:\/\/([a-z0-9-]+\.)*claude\.ai$/;
+  addEventListener('message', async (e) => {
+    const d = e.data;
+    if (!d || typeof d !== 'object' || d.sxAgent === undefined || typeof d.code !== 'string') return;
+    if (e.source !== window.parent || !OK.test(e.origin)) return;
+    let reply;
+    try {
+      const fn = new Function('return (async () => {' + d.code + '\n})()');
+      let v = await fn();
+      try { v = JSON.parse(JSON.stringify(v === undefined ? null : v)); } catch (err) { v = String(v); }
+      reply = { sxAgentReply: d.sxAgent, ok: true, value: v };
+    } catch (err) { reply = { sxAgentReply: d.sxAgent, ok: false, value: String(err && err.stack || err) }; }
+    e.source.postMessage(reply, e.origin);
+  });
+  // files handed over by the parent page ({sxFiles: [File…]}) — the agent's way to give the programs data
+  addEventListener('message', (e) => {
+    if (e.source !== window.parent || !OK.test(e.origin)) return;
+    if (e.data && Array.isArray(e.data.sxFiles)) { window.__sxFiles = e.data.sxFiles; ev('files', { n: e.data.sxFiles.length }); }
+  });
+
+  // ------------------------------------------------------------------ event journal
+  const EV = []; let seq = 0; const waiters = new Set();
+  const now = () => Date.now();
+  function ev(type, data) {
+    const e = Object.assign({ i: ++seq, t: new Date().toISOString().slice(11, 19), type }, data || {});
+    EV.push(e); if (EV.length > 500) EV.splice(0, EV.length - 500);
+    for (const w of [...waiters]) if (!w.types || w.types.includes(type)) { waiters.delete(w); w.res(); }
+    return e;
+  }
+  const fr = (app) => { try { return document.getElementById('f-' + app).contentWindow; } catch (e) { return null; } };
+  const br = (app) => { const w = fr(app); return w && w.__sxBridge; };
+  const doc = (app) => { const w = fr(app); return w && w.document; };
+  const txt = (app, id) => { const d = doc(app); const el = d && d.getElementById(id); return el ? el.textContent : ''; };
+  const pct = (x) => (x != null && isFinite(x) ? +(100 * x).toFixed(2) : null);
+
+  // watcher: turns the programs' state into events (cheap, in the page; the agent never polls for this)
+  const last = {};
+  function watch() {
+    for (const app of ['process', 'mr', 'build', 'refine']) {
+      const b = br(app); if (!b || !b.summary) continue;
+      let s; try { s = b.summary(); } catch (e) { continue; }
+      const L = last[app] || (last[app] = {});
+      const running = !!s.running;
+      if (running !== L.running) {
+        if (L.running !== undefined) ev(running ? 'start' : 'end', { app, rwork: pct(s.rwork), rfree: pct(s.rfree) });
+        L.running = running; if (running) L.t0 = now();
+      }
+      // refinement progress: the last "⇒" line of the log
+      if (app === 'refine' || app === 'build') {
+        const log = txt(app, 'log'); const m = log.match(/⇒ ([^\n]*R-free[^\n]*)\n?[^⇒]*$/);
+        const line = m ? m[1].replace(/\s+/g, ' ').trim() : null;
+        if (line && line !== L.line) { L.line = line; ev('progress', { app, line: line.slice(0, 160) }); }
+        const ag = txt(app, 'agRoundsBody');
+        if (ag !== L.ag) { if (L.ag !== undefined && ag) ev('agent-round', { app, rows: ag.slice(-160) }); L.ag = ag; }
+        const cyc = (log.match(/^Cycle \d+:[^\n]*/gm) || []).pop();
+        if (cyc && cyc !== L.cyc) { L.cyc = cyc; ev('build-cycle', { app, line: cyc.slice(0, 160) }); }
+      }
+      const toast = txt(app, 'toast');
+      if (toast && toast !== L.toast) { L.toast = toast; if (/fail|error|could not|cannot/i.test(toast)) ev('error', { app, msg: toast.slice(0, 200) }); }
+    }
+    const st = (document.getElementById('stageLine') || {}).textContent || '';
+    if (st !== last.stage) { last.stage = st; ev('stage', { line: st.slice(0, 160) }); }
+    const pl = document.querySelectorAll('#plog li'); if (pl.length !== last.plog) {
+      for (let k = last.plog || 0; k < pl.length; k++) ev('decision', { line: pl[k].textContent.slice(0, 200) });
+      last.plog = pl.length;
+    }
+  }
+  setInterval(watch, 2000);
+
+  // ------------------------------------------------------------------ steps a recipe can use
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function idle(app, maxMs = 6 * 3600e3) { const t0 = now(); while (br(app) && br(app).summary().running) { if (now() - t0 > maxMs) throw new Error(app + ' still running'); await sleep(1500); } }
+  function setVal(app, id, v) { const d = doc(app); const el = d && d.getElementById(id); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function showTab(app) { const t = document.getElementById('tab-' + app); if (t) t.click(); } // some views (density viewer) need to be visible
+  const S = {
+    async refine(o = {}) { showTab('refine'); if (o.cycles) setVal('refine', 'cycIn', o.cycles); const s = await br('refine').run(); return { rwork: pct(s.rwork), rfree: pct(s.rfree) }; },
+    async build(o = {}) { showTab('build'); if (o.cycles) setVal('build', 'bCycIn', o.cycles); const s = await br('build').run(); return { rwork: pct(s.rwork), rfree: pct(s.rfree) }; },
+    async agent(o = {}) {
+      const app = o.app || 'refine'; showTab(app); const d = doc(app);
+      if (d.getElementById('agRounds').offsetParent === null) { d.getElementById('agBtn').click(); await sleep(500); }
+      for (const id of ['agoSide', 'agoMain', 'agoBuild', 'agoSeq', 'agoWater', 'agoIon']) setVal(app, id, (o.off || []).indexOf(id) < 0);
+      setVal(app, 'agRounds', o.rounds || 3); setVal(app, 'agThr', o.threshold || 0.6); setVal(app, 'agAuto', true);
+      const before = d.getElementById('agStatus').textContent;
+      d.getElementById('agClick' in o ? o.agClick : 'agRun').click();
+      await sleep(3000);
+      // finished when the status line says so and nothing is running
+      const t0 = now();
+      for (;;) { await sleep(3000); const s = d.getElementById('agStatus').textContent; if ((/^(Finished|Stopped|Round \d+: (nothing|no proposal))/.test(s) || /so it was undone|previous refinement restored|has converged/.test(s)) && s !== before && !br(app).summary().running) return { status: s.slice(0, 160), rfree: pct(br(app).summary().rfree) }; if (now() - t0 > 6 * 3600e3) throw new Error('agent timeout'); }
+    },
+    async bundle(o = {}) { const app = o.app || 'refine'; const b = await br(app).bundle(); window.__sxBundles = window.__sxBundles || {}; window.__sxBundles[o.as || app] = b; return { name: b.name, bytes: b.bytes.byteLength || b.bytes.length }; },
+    async load(o) { const b = (window.__sxBundles || {})[o.from]; if (!b) throw new Error('no bundle ' + o.from); await br(o.app || 'refine').loadBundle(b.name, b.bytes); await sleep(1500); return { loaded: b.name }; },
+    async loadText(o) { await br(o.app || 'refine').loadBundle(o.name, new TextEncoder().encode(o.text)); await sleep(1500); return { loaded: o.name }; },
+    async code(o) { return await (new Function('sxA', 'return (async()=>{' + o.code + '\n})()'))(window.sxA); },
+  };
+
+  // ------------------------------------------------------------------ recipes
+  const R = { steps: null, i: 0, running: false, results: [], stopAsked: false, eta: [] };
+  const ETA = { refine: 330, build: 900, agent: 420, bundle: 5, load: 3, loadText: 3, code: 5 }; // seconds; agent = per round
+  async function runRecipe(steps) {
+    R.steps = steps; R.i = 0; R.results = []; R.running = true; R.stopAsked = false; R.t0 = now();
+    ev('recipe-start', { n: steps.length, steps: steps.map((s) => s.do).join(' → ') });
+    try {
+      for (; R.i < steps.length; R.i++) {
+        if (R.stopAsked) { ev('recipe-stopped', { at: R.i }); break; }
+        const st = steps[R.i]; const t0 = now();
+        ev('step-start', { k: R.i, do: st.do });
+        let out; try { out = await S[st.do](st); } catch (err) { ev('error', { k: R.i, do: st.do, msg: String(err && err.message || err).slice(0, 200) }); if (!st.optional) throw err; }
+        R.results.push(Object.assign({ do: st.do, s: Math.round((now() - t0) / 1000) }, out || {}));
+        ev('step-end', Object.assign({ k: R.i, do: st.do, s: Math.round((now() - t0) / 1000) }, out || {}));
+        if (st.stopIf && out && (new Function('r', 'return (' + st.stopIf + ')'))(out)) { ev('recipe-condition', { k: R.i, cond: st.stopIf }); break; }
+      }
+      ev('recipe-end', { s: Math.round((now() - R.t0) / 1000), results: R.results });
+    } catch (err) { ev('recipe-failed', { k: R.i, msg: String(err && err.message || err).slice(0, 200) }); }
+    R.running = false;
+  }
+  function etaS() {
+    if (!R.running || !R.steps) return 0;
+    let s = 0; for (let k = R.i; k < R.steps.length; k++) { const st = R.steps[k]; s += (ETA[st.do] || 60) * (st.do === 'agent' ? (st.rounds || 3) : st.do === 'build' ? (st.cycles || 3) / 3 : 1); }
+    return Math.round(s);
+  }
+
+  window.sxA = {
+    // events after index `since` (only the new ones), optionally of some types
+    events(since = 0, types) { return EV.filter((e) => e.i > since && (!types || types.includes(e.type))); },
+    // block until a new event (of `types`) arrives or `ms` pass; returns the new events — one call instead of many polls
+    async wait(since = 0, ms = 38000, types) {
+      if (!this.events(since, types).length) await new Promise((res) => { const w = { types, res }; waiters.add(w); setTimeout(() => { waiters.delete(w); res(); }, ms); });
+      return this.events(since, types);
+    },
+    run(steps) { if (R.running) throw new Error('a recipe is already running'); runRecipe(steps); return { started: steps.length, etaS: etaS() }; },
+    stop() { R.stopAsked = true; return true; },
+    status() { return { running: R.running, step: R.running ? R.i : null, of: R.steps ? R.steps.length : 0, etaS: etaS(), lastEvent: seq, results: R.results }; },
+    steps: S, ev,
+  };
+  ev('ready', {});
+  // the parent can also ask the agent port to forward to its own parent chain
+  try { window.parent.postMessage({ sxAgentReady: true }, '*'); } catch (e) { /* ignore */ }
+})();
+</script>
+</body></html>

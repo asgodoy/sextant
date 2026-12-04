@@ -1,0 +1,2007 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sextant Beamline Summary</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: hybrid instrument — set-up column (data folder, samples, outputs) | results column (run status, collection at a glance, crystals table).
+   The embedded programs (Process, MR, Refine) live in their own tabs; the per-crystal log is a dark instrument panel inside the table. */
+:root{
+  --bg:#EDF1EF; --surface:#FFFFFF; --surface-alt:#F5F8F6; --surface-sunken:#E8EDEA;
+  --border:#D6DEDA; --border-strong:#B5C3BD;
+  --text:#101A17; --text-muted:#52635E; --heading:#0B1714;
+  --accent:#0B7A57; --accent-strong:#075C41; --accent-soft:#DFF1E8; --on-accent:#FFFFFF;
+  --danger:#B23A22; --danger-soft:#FBE9E4;
+  --warn:#8A5D00; --warn-soft:#FBF0D3;
+  --good:#16774A; --good-soft:#E0F2E7;
+  --p0:#EEF6F2; --p1:#CBE7D9; --p2:#98D2B6; --p3:#56B38D; --p4:#1E8E66; --p5:#075C41;
+  --chart-line:#0B7A57; --chart-grid:#E3EAE6; --chart-ref:#C2571A;
+  --img-bg:#FFFFFF;
+  --bar:#0A110F; --bar-text:#DCE8E3; --bar-muted:#8FA49D; --bar-line:#1F2C28; --bar-accent:#4FD6A3;
+  --font-sans:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-serif:var(--font-sans);
+  --r:8px; --r-sm:6px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1513; --surface:#141D1A; --surface-alt:#18231F; --surface-sunken:#101815;
+    --border:#25332E; --border-strong:#35483F;
+    --text:#E1ECE7; --text-muted:#98ACA5; --heading:#F0F7F4;
+    --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#143027; --on-accent:#06120E;
+    --danger:#F08A6E; --danger-soft:#3A1D16; --warn:#E8B94A; --warn-soft:#33290F; --good:#62D59D; --good-soft:#12301F;
+    --p0:#122520; --p1:#16392D; --p2:#1C5442; --p3:#24785D; --p4:#33A07D; --p5:#62D2AA;
+    --chart-line:#4FD6A3; --chart-grid:#1F2C28; --chart-ref:#F09A5E; --img-bg:#070B0A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#141D1A; --surface-alt:#18231F; --surface-sunken:#101815;
+  --border:#25332E; --border-strong:#35483F;
+  --text:#E1ECE7; --text-muted:#98ACA5; --heading:#F0F7F4;
+  --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#143027; --on-accent:#06120E;
+  --danger:#F08A6E; --danger-soft:#3A1D16; --warn:#E8B94A; --warn-soft:#33290F; --good:#62D59D; --good-soft:#12301F;
+  --p0:#122520; --p1:#16392D; --p2:#1C5442; --p3:#24785D; --p4:#33A07D; --p5:#62D2AA;
+  --chart-line:#4FD6A3; --chart-grid:#1F2C28; --chart-ref:#F09A5E; --img-bg:#070B0A;
+  color-scheme: dark;
+}
+/* the detector column always reads as an instrument display */
+.detector{
+  --bg:#0A100E; --surface:#101816; --surface-alt:#15201C; --surface-sunken:#0C1311;
+  --border:#22302B; --border-strong:#334740;
+  --text:#DCE8E3; --text-muted:#91A69F; --heading:#EEF6F2;
+  --accent:#4FD6A3; --accent-strong:#7FE7BF; --accent-soft:#12291F; --on-accent:#06120E;
+  --warn:#E8B94A; --warn-soft:#33290F; --danger:#F08A6E; --danger-soft:#3A1D16; --good:#62D59D; --good-soft:#12301F;
+  --chart-line:#4FD6A3; --chart-grid:#1E2B27; --img-bg:#050807;
+  color-scheme: dark;
+}
+/* program tokens: running / idle states and the resolution ramp (best → worst) in the accent hue */
+:root{
+  --idle:#8A9893; --run:var(--accent); --run-soft:var(--accent-soft);
+  --r1:var(--p5); --r2:var(--p4); --r3:var(--p3); --r4:var(--p2); --r5:var(--p1); --r-ink-dark:#FFFFFF; --r-ink-light:#0B1714;
+  --top-h:120px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --idle:#5E6B67; --r-ink-dark:#06120E; --r-ink-light:#E1ECE7; } }
+:root[data-theme="dark"]{ --idle:#5E6B67; --r-ink-dark:#06120E; --r-ink-light:#E1ECE7; }
+
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html{ scrollbar-color:var(--border-strong) transparent; }
+body{ background:var(--bg); color:var(--text); font-family:var(--font-sans); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+::selection{ background:var(--accent); color:var(--on-accent); }
+h1,h2,h3{ font-family:var(--font-sans); color:var(--heading); font-weight:600; margin:0; text-wrap:balance; letter-spacing:-0.01em; }
+button,input,select,textarea{ font-family:var(--font-sans); font-size:0.8125rem; }
+input{ caret-color:var(--accent); }
+a{ color:var(--accent); text-underline-offset:3px; }
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+code,.mono{ font-family:var(--font-mono); font-size:0.92em; }
+.num{ font-variant-numeric:tabular-nums; }
+.visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+/* ---------- sticky head: top bar + tabs ---------- */
+.head{ position:sticky; top:env(safe-area-inset-top,0px); z-index:30; }
+.topbar{ position:static; display:flex; align-items:center; justify-content:space-between; gap:0.6rem 1.5rem; flex-wrap:wrap; padding:0.55rem max(16px, env(safe-area-inset-right,0px)) 0.55rem max(16px, env(safe-area-inset-left,0px)); background:var(--bar); border-bottom:1px solid var(--bar-line); color:var(--bar-text); }
+.hdr-brand{ display:flex; align-items:center; gap:0.75rem; min-width:0; }
+.hdr-mark{ flex-shrink:0; display:block; width:38px; height:38px; }
+.hdr-text{ display:flex; flex-direction:column; gap:0.05rem; min-width:0; }
+.hdr-name{ display:flex; align-items:baseline; gap:0.5rem; flex-wrap:wrap; }
+.hdr-word{ font-family:var(--font-sans); font-weight:600; font-size:1.25rem; line-height:1.1; color:var(--bar-text); letter-spacing:-0.01em; }
+.hdr-mr{ font-family:var(--font-sans); font-weight:500; font-size:1.25rem; line-height:1.1; color:var(--bar-accent); letter-spacing:-0.01em; }
+.hdr-beta, .hdr-lic{ font-family:var(--font-sans); font-size:0.72rem; font-weight:500; border-radius:4px; padding:0.05rem 0.4rem; align-self:center; white-space:nowrap; }
+.hdr-beta{ color:#F2C66B; background:rgba(242,198,107,0.12); font-variant-numeric:tabular-nums; }
+.hdr-lic{ color:var(--bar-text); background:rgba(220,232,227,0.08); border:0; cursor:default; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.hdr-sub{ font-size:0.75rem; color:var(--bar-muted); }
+.hdr-sub a{ color:var(--bar-text); text-decoration:none; } .hdr-sub a:hover{ text-decoration:underline; }
+.topbar-links{ display:flex; align-items:center; gap:0.5rem 1rem; font-size:0.78rem; flex-wrap:wrap; }
+.topbar-links a{ text-decoration:none; color:var(--bar-muted); } .topbar-links a:hover{ color:var(--bar-text); }
+.pill-outline{ display:flex; align-items:center; gap:0.45rem; font-size:0.75rem; color:var(--bar-muted); white-space:nowrap; }
+.pill-outline .dot{ width:7px; height:7px; border-radius:50%; background:var(--bar-accent); flex-shrink:0; }
+.pill-outline.run{ color:var(--bar-text); }
+.pill-outline.run .dot{ background:#E8B94A; animation:pulse 1.2s ease-in-out infinite; }
+.pill-outline .vers{ font-family:var(--font-mono); font-size:0.72rem; font-variant-numeric:tabular-nums; }
+.tabs{ display:flex; background:var(--surface); border-bottom:1px solid var(--border); padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{ display:flex; align-items:center; gap:0.5rem; border:0; background:transparent; color:var(--text-muted); padding:0.65rem 0.9rem 0.55rem; font-size:0.875rem; font-weight:500; cursor:pointer; white-space:nowrap; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .15s, border-color .15s; }
+.tab .tn{ display:none; }
+.tab:hover{ color:var(--heading); }
+.tab[aria-selected="true"]{ color:var(--heading); border-bottom-color:var(--accent); font-weight:600; }
+.tab .tdot{ width:8px; height:8px; border-radius:50%; background:var(--border-strong); flex-shrink:0; }
+.tab .tdot.run{ background:var(--run); animation:pulse 1.2s ease-in-out infinite; }
+.tab-sep{ align-self:center; color:var(--border-strong); font-size:0.8125rem; }
+
+/* ---------- two-column frame ---------- */
+.app{ display:grid; grid-template-columns:clamp(300px, 22vw, 360px) minmax(0,1fr); grid-template-areas:"side main"; align-items:start; min-height:calc(100vh - var(--top-h) + 34px); }
+.sidebar{ grid-area:side; position:sticky; top:calc(var(--top-h) - 34px); max-height:calc(100vh - var(--top-h) + 34px); overflow:auto; border-right:1px solid var(--border); background:var(--surface-alt); display:flex; flex-direction:column; scrollbar-color:var(--border-strong) transparent; }
+.panel{ min-width:0; }
+.panel.main{ grid-area:main; padding:1.25rem 1.5rem 2.5rem; display:flex; flex-direction:column; gap:1rem; }
+.intro{ display:flex; flex-direction:column; gap:0.25rem; }
+.intro h1{ font-size:1.5rem; line-height:1.2; }
+.intro p{ margin:0; color:var(--text-muted); max-width:75ch; font-size:0.875rem; }
+.facts{ display:flex; flex-wrap:wrap; gap:0.3rem; }
+.facts:empty{ display:none; }
+.fact{ font-family:var(--font-mono); font-size:0.75rem; padding:0.1rem 0.45rem; border-radius:4px; background:var(--surface-sunken); color:var(--text-muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.fact b{ color:var(--heading); font-weight:500; }
+.section-title{ display:flex; align-items:baseline; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem; }
+.section-title h2{ font-size:1.25rem; }
+.section-title .sub{ margin:0; }
+.section-title .arrow{ color:var(--border-strong); margin:0 0.1rem; }
+
+/* ---------- panels ---------- */
+.card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--r); min-width:0; }
+.card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:0.3rem 0.8rem; padding:0.85rem 1rem 0; flex-wrap:wrap; }
+.card-head h2, .card-head h3{ font-size:1rem; }
+.card-head .step{ font-family:var(--font-sans); font-size:0.7rem; font-weight:500; padding:0.05rem 0.45rem; border-radius:4px; background:var(--surface-sunken); color:var(--text-muted); text-transform:lowercase; letter-spacing:0; align-self:center; }
+.card-body{ padding:0.75rem 1rem 1rem; display:flex; flex-direction:column; gap:0.75rem; min-width:0; }
+.sub{ font-size:0.8125rem; color:var(--text-muted); margin:0; line-height:1.45; overflow-wrap:anywhere; }
+.xt .sub, .tools .sub, .status .sub{ font-size:0.75rem; }
+.sub b, .sub code{ color:var(--heading); }
+.hint{ font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; }
+.note{ font-size:0.8125rem; border-radius:var(--r-sm); padding:0.5rem 0.7rem; margin:0; color:var(--text); background:var(--surface-alt); }
+.note.warn{ color:var(--warn); background:var(--warn-soft); } .note.bad, .note.err{ color:var(--danger); background:var(--danger-soft); } .note.ok{ color:var(--good); background:var(--good-soft); }
+.note b{ font-weight:600; }
+
+/* set-up column: the three cards sit flush as sections */
+.sidebar > .card{ border:0; border-radius:0; border-bottom:1px solid var(--border); background:transparent; }
+.sidebar > .card .card-head{ padding:1rem 1.1rem 0; }
+.sidebar > .card .card-head h2{ font-size:0.9375rem; }
+.sidebar > .card .card-body{ padding:0.6rem 1.1rem 1.1rem; gap:0.6rem; }
+.dropzone{ border:1px dashed var(--border-strong); border-radius:var(--r); padding:0.9rem 0.9rem; text-align:center; cursor:pointer; background:var(--surface); transition:border-color .15s, background .15s; }
+.dropzone:hover, .dropzone.over{ border-color:var(--accent); background:var(--accent-soft); }
+.dropzone .dz-title{ color:var(--heading); font-weight:600; font-size:0.875rem; }
+.dropzone p{ margin:0.15rem 0 0; font-size:0.75rem; color:var(--text-muted); }
+.row{ display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center; }
+.check{ display:flex; gap:0.5rem; align-items:flex-start; font-size:0.8125rem; color:var(--text); }
+.check input{ accent-color:var(--accent); margin-top:0.2rem; }
+
+/* ---------- controls ---------- */
+.btn{ font-size:0.8125rem; font-weight:500; padding:0.45rem 0.85rem; border-radius:var(--r-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem; transition:background .15s, border-color .15s, color .15s; }
+.btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent-strong); background:var(--accent-soft); }
+.btn:active:not(:disabled){ transform:translateY(1px); }
+.btn:disabled{ opacity:0.45; cursor:not-allowed; }
+.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn-primary:hover:not(:disabled){ background:var(--accent-strong); border-color:var(--accent-strong); color:var(--on-accent); }
+.btn-danger{ border-color:var(--danger); color:var(--danger); }
+.btn-danger:hover:not(:disabled){ background:var(--danger-soft); border-color:var(--danger); color:var(--danger); }
+.mini-btn{ border:1px solid var(--border-strong); background:var(--surface); color:var(--text-muted); font-size:0.75rem; padding:0.22rem 0.55rem; border-radius:5px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:0.25rem; transition:background .15s, border-color .15s, color .15s; }
+.mini-btn:hover:not(:disabled){ color:var(--accent-strong); border-color:var(--accent); }
+.mini-btn:disabled{ opacity:0.45; cursor:not-allowed; }
+select, .text-input{ height:2rem; padding:0 0.55rem; border:1px solid var(--border-strong); border-radius:var(--r-sm); background:var(--surface); color:var(--text); font-size:0.8125rem; min-width:0; transition:border-color .15s, box-shadow .15s; }
+select:hover, .text-input:hover{ border-color:var(--text-muted); }
+select:focus, .text-input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.text-input{ font-family:var(--font-mono); }
+.text-input::placeholder{ color:var(--text-muted); opacity:0.8; }
+.status{ display:flex; align-items:center; gap:0.45rem; font-size:0.75rem; flex-wrap:wrap; }
+.badge{ font-family:var(--font-sans); font-size:0.7rem; font-weight:600; padding:0.08rem 0.45rem; border-radius:4px; background:var(--surface-sunken); color:var(--text-muted); white-space:nowrap; }
+.badge.ok{ color:var(--good); background:var(--good-soft); }
+.badge.live{ color:var(--accent-strong); background:var(--accent-soft); }
+.badge.warn{ color:var(--warn); background:var(--warn-soft); }
+.badge.bad{ color:var(--danger); background:var(--danger-soft); }
+.seg{ display:flex; border:1px solid var(--border-strong); border-radius:var(--r-sm); overflow:hidden; background:var(--surface); }
+.seg button{ flex:1; border:0; background:transparent; color:var(--text-muted); font-size:0.8125rem; font-weight:500; padding:0.42rem 0.5rem; cursor:pointer; border-right:1px solid var(--border); transition:background .15s, color .15s; }
+.seg button:last-child{ border-right:0; }
+.seg button:hover{ color:var(--heading); }
+.seg button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-strong); font-weight:600; }
+.mini-table-wrap{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); }
+.mini-table{ width:100%; border-collapse:collapse; font-size:0.75rem; }
+.mini-table th{ text-align:left; font-weight:500; color:var(--text-muted); background:var(--surface-alt); padding:0.35rem 0.5rem; white-space:nowrap; font-size:0.72rem; }
+.mini-table td{ padding:0.3rem 0.5rem; border-top:1px solid var(--border); vertical-align:top; font-variant-numeric:tabular-nums; }
+.mini-table td.m{ font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap; }
+.okc{ color:var(--good); } .badc{ color:var(--danger); } .warnc{ color:var(--warn); } .mutc{ color:var(--text-muted); }
+
+/* ---------- run status (first thing in the results column) ---------- */
+.runbar{ display:flex; flex-direction:column; gap:0.75rem; padding:1rem 1.1rem 1.1rem; }
+.runbar .now{ min-width:0; font-size:0.875rem; display:flex; flex-direction:column; gap:0.35rem; }
+.runbar .now b{ color:var(--heading); font-weight:600; font-size:1.25rem; line-height:1.25; letter-spacing:-0.01em; }
+.runbar .now #nowLine{ color:var(--text); }
+.runbar .now #nowSub{ font-size:0.8125rem !important; font-variant-numeric:tabular-nums; }
+.runbar .now #nowSub:empty{ display:none; }
+.runbar .opts{ display:flex; gap:0.4rem 1rem; flex-wrap:wrap; align-items:center; font-size:0.8125rem; }
+.runbar .run-row{ display:flex; gap:0.5rem 1rem; flex-wrap:wrap; align-items:center; }
+.progress{ height:4px; border-radius:2px; background:var(--surface-sunken); overflow:hidden; margin-top:0.25rem; }
+.progress i{ display:block; height:100%; width:0; background:var(--accent); transition:width .2s ease-out; }
+
+/* ---------- collection at a glance ---------- */
+.kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(8.5rem, 1fr)); gap:1px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--border); overflow:hidden; }
+.kpis:empty{ display:none; }
+.kpi{ display:flex; flex-direction:column; gap:0.2rem; padding:0.7rem 0.85rem; min-width:0; background:var(--surface-alt); }
+.kpi .k{ font-size:0.75rem; font-weight:500; color:var(--text-muted); }
+.kpi .v{ font-family:var(--font-mono); font-size:1.375rem; line-height:1.1; color:var(--heading); font-variant-numeric:tabular-nums; letter-spacing:-0.02em; white-space:nowrap; }
+.kpi .v small{ font-family:var(--font-sans); font-size:0.75rem; color:var(--text-muted); margin-left:0.2rem; letter-spacing:0; }
+.kpi .w{ font-size:0.72rem; color:var(--text-muted); overflow-wrap:anywhere; }
+.glance{ display:flex; flex-direction:column; gap:1rem; }
+.pucks{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:0.6rem 0.8rem; }
+.puck{ display:flex; flex-direction:column; align-items:center; gap:0.15rem; min-width:0; }
+.puck svg{ width:100%; max-width:170px; height:auto; display:block; }
+.puck .pn{ font-family:var(--font-mono); font-size:0.75rem; font-weight:500; color:var(--heading); }
+.puck .pc{ font-size:0.72rem; color:var(--text-muted); text-align:center; }
+.puck .rim{ fill:var(--surface-sunken); stroke:var(--border-strong); stroke-width:1.2; }
+.puck .notch{ fill:var(--border-strong); }
+.puck .pos{ cursor:pointer; }
+.puck .pos circle{ stroke-width:1.2; }
+.puck .pos text{ font-family:var(--font-mono); font-size:6.2px; font-weight:500; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+.puck .pos:hover circle, .puck .pos:focus-visible circle{ stroke:var(--heading); stroke-width:2; }
+.pos.empty circle{ fill:transparent; stroke:var(--border-strong); stroke-dasharray:2 1.6; }
+.pos.empty text{ fill:var(--text-muted); font-weight:400; }
+.pos.collecting circle{ fill:var(--run-soft); stroke:var(--run); animation:pulse 1.4s ease-in-out infinite; }
+.pos.collecting text, .pos.queued text{ fill:var(--accent-strong); }
+.pos.queued circle{ fill:var(--surface); stroke:var(--run); }
+.pos.working circle{ fill:var(--run); stroke:var(--run); animation:pulse 1.2s ease-in-out infinite; }
+.pos.working text{ fill:var(--on-accent); }
+.pos.failed circle{ fill:var(--danger-soft); stroke:var(--danger); }
+.pos.failed text{ fill:var(--danger); }
+.pos.skipped circle{ fill:var(--surface); stroke:var(--idle); }
+.pos.skipped text{ fill:var(--text-muted); }
+.pos.r1 circle{ fill:var(--r1); stroke:var(--r1); } .pos.r2 circle{ fill:var(--r2); stroke:var(--r2); } .pos.r3 circle{ fill:var(--r3); stroke:var(--r3); } .pos.r4 circle{ fill:var(--r4); stroke:var(--r4); } .pos.r5 circle{ fill:var(--r5); stroke:var(--border-strong); }
+.pos.r1 text, .pos.r2 text, .pos.r3 text{ fill:var(--r-ink-dark); } .pos.r4 text, .pos.r5 text{ fill:var(--r-ink-light); }
+.pos.solved .ring{ fill:none; stroke:var(--warn); stroke-width:1.4; }
+.legend{ display:flex; flex-wrap:wrap; gap:0.3rem 0.8rem; font-size:0.72rem; color:var(--text-muted); align-items:center; }
+.legend i{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:0.3rem; vertical-align:-1px; border:1px solid var(--border-strong); }
+.charts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem 1.5rem; align-items:start; }
+.charts > div{ min-width:0; }
+.chart svg{ display:block; width:100%; height:auto; }
+.chart .ax{ stroke:var(--border); stroke-width:1; }
+.chart .grid{ stroke:var(--chart-grid); stroke-width:0.8; }
+.chart .lbl{ fill:var(--text-muted); font-family:var(--font-mono); font-size:9px; }
+.chart .val{ fill:var(--heading); font-family:var(--font-mono); font-size:9px; font-weight:500; }
+.chart .bar{ fill:var(--chart-line); }
+.chart .bar.fail{ fill:var(--danger); opacity:0.75; }
+.chart h3, .charts h3{ font-family:var(--font-sans); font-size:0.8125rem !important; font-weight:600 !important; color:var(--text); margin-bottom:0.3rem !important; }
+.best-list{ display:flex; flex-direction:column; gap:0; border:1px solid var(--border); border-radius:var(--r-sm); overflow:hidden; }
+.best-list > .sub{ padding:0.5rem 0.7rem; }
+.best{ display:grid; grid-template-columns:1.4rem minmax(0,1fr); gap:0.5rem; align-items:baseline; font-size:0.8125rem; border:0; border-bottom:1px solid var(--border); padding:0.4rem 0.6rem; cursor:pointer; background:var(--surface); text-align:left; color:var(--text); font-family:var(--font-sans); width:100%; transition:background .15s; }
+.best:last-child{ border-bottom:0; }
+.best:hover{ background:var(--accent-soft); }
+.best .rk{ font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.best .nm{ font-weight:600; color:var(--heading); overflow-wrap:anywhere; }
+.best .nm small{ font-weight:400; color:var(--text-muted); font-family:var(--font-mono); font-size:0.7rem; margin-left:0.3rem; }
+.best .rv{ grid-column:2; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+
+/* ---------- the crystals table ---------- */
+.tools{ display:flex; gap:0.5rem 0.8rem; flex-wrap:wrap; align-items:center; }
+.tools .text-input{ width:16rem; max-width:100%; }
+.tbl-wrap{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--r); background:var(--surface); }
+table.xt{ width:100%; border-collapse:collapse; font-size:0.8125rem; min-width:980px; }
+.xt thead th{ position:sticky; top:0; z-index:1; background:var(--surface-alt); text-align:left; font-size:0.75rem; font-weight:500; color:var(--text-muted); padding:0.5rem 0.65rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+.xt thead th .arrow{ color:var(--border-strong); margin:0 0.2rem; }
+.xt tbody tr.main{ cursor:pointer; }
+.xt tbody tr.main:hover td{ background:var(--surface-alt); }
+.xt tbody tr.main[aria-expanded="true"] td{ background:color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.xt td{ padding:0.55rem 0.65rem; border-bottom:1px solid var(--border); vertical-align:top; font-variant-numeric:tabular-nums; transition:background .15s; }
+.xt tbody tr:last-child td{ border-bottom:0; }
+.xt td.pos{ white-space:nowrap; }
+.xt .posid{ font-family:var(--font-mono); font-weight:500; color:var(--heading); font-size:0.8125rem; }
+.xt .posid small{ display:block; font-weight:400; color:var(--text-muted); font-size:0.7rem; }
+.xt .sname{ font-weight:600; color:var(--heading); overflow-wrap:break-word; min-width:7rem; }
+.xt .sname small{ display:block; font-weight:400; color:var(--text-muted); font-size:0.72rem; }
+.sweeps{ display:flex; flex-direction:column; gap:0.2rem; }
+.sw{ display:flex; gap:0.35rem; align-items:baseline; font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); white-space:nowrap; }
+.sw b{ color:var(--text); font-weight:500; }
+.sw.chosen b{ color:var(--accent-strong); }
+.sw.chosen::after{ content:'used'; font-family:var(--font-sans); font-size:0.65rem; font-weight:600; color:var(--accent-strong); background:var(--accent-soft); border-radius:3px; padding:0 0.3rem; }
+.stepc{ --s:var(--surface-alt); --l:var(--border); background:var(--s); border:1px solid var(--l); border-radius:var(--r-sm); padding:0.35rem 0.55rem; min-width:9.5rem; transition:background .2s, border-color .2s; }
+.stepc .a{ font-family:var(--font-mono); font-size:0.8125rem; font-weight:500; color:var(--heading); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stepc .b{ font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); font-variant-numeric:tabular-nums; line-height:1.4; }
+.stepc.good{ --s:var(--good-soft); --l:color-mix(in srgb, var(--good) 35%, var(--border)); } .stepc.good .a{ color:var(--good); }
+.stepc.warn{ --s:var(--warn-soft); --l:color-mix(in srgb, var(--warn) 35%, var(--border)); } .stepc.warn .a{ color:var(--warn); }
+.stepc.bad{ --s:var(--danger-soft); --l:color-mix(in srgb, var(--danger) 35%, var(--border)); } .stepc.bad .a{ color:var(--danger); }
+.stepc.run{ --s:var(--surface); --l:var(--accent); animation:stepPulse 1.4s ease-in-out infinite; } .stepc.run .a{ color:var(--accent-strong); }
+@keyframes stepPulse{ 50%{ border-color:var(--p2); } }
+.stepc.skip{ --s:transparent; border-style:dashed; } .stepc.skip .a{ color:var(--text-muted); font-weight:400; }
+.stepc.idle .a{ color:var(--text-muted); font-weight:400; }
+.outc{ font-size:0.75rem; white-space:nowrap; }
+.xt tr.detail td{ background:var(--surface-sunken); padding:0.85rem 0.9rem 1rem; cursor:default; }
+.detail-grid{ display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1rem; }
+/* the per-crystal log reads as an instrument display */
+.loglines{ font-family:var(--font-mono); font-size:0.72rem; line-height:1.55; max-height:16rem; overflow:auto; background:#0A100E; color:#DCE8E3; border:1px solid #22302B; border-radius:var(--r-sm); padding:0.65rem 0.75rem; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; scrollbar-color:#334740 transparent; color-scheme:dark; }
+.pucks .empty-state{ padding:0.25rem 0; }
+.empty-state{ padding:1.5rem 1rem; text-align:center; color:var(--text-muted); font-size:0.8125rem; max-width:48ch; margin:0 auto; }
+.empty-state b{ color:var(--heading); }
+
+/* ---------- program frames ---------- */
+.frame-wrap iframe{ display:block; width:100%; height:calc(100dvh - var(--top-h)); min-height:520px; border:0; background:var(--bg); }
+.frame-note{ padding:0.45rem max(16px, env(safe-area-inset-right,0px)) 0.45rem max(16px, env(safe-area-inset-left,0px)); font-size:0.75rem; color:var(--text-muted); background:var(--surface-alt); border-bottom:1px solid var(--border); }
+
+/* ---------- report viewer ---------- */
+.modal{ position:fixed; inset:0; z-index:60; background:rgba(10,17,15,0.6); display:flex; align-items:center; justify-content:center; padding:max(16px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px)); }
+.modal-box{ background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r); width:min(1100px, 100%); height:min(90vh, 1000px); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,0.25); }
+.modal-head{ display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.9rem; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.modal-head h3{ font-size:1rem; margin-right:auto; }
+.modal iframe{ flex:1; width:100%; border:0; background:#fff; }
+
+.toast{ position:fixed; bottom:calc(1rem + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(8px); opacity:0; z-index:70; background:var(--heading); color:var(--surface); font-size:0.8125rem; padding:0.55rem 1rem; border-radius:var(--r-sm); pointer-events:none; transition:opacity .18s ease-out, transform .18s ease-out; max-width:90vw; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,0.2); }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+@keyframes pulse{ 0%,100%{ opacity:1 } 50%{ opacity:0.4 } }
+@media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px){
+  .app{ grid-template-columns:1fr; grid-template-areas:"side" "main"; }
+  .sidebar{ position:static; max-height:none; border-right:0; border-bottom:1px solid var(--border); }
+  .panel.main{ padding:1rem 16px 2rem; }
+  .detail-grid{ grid-template-columns:1fr; }
+}
+@media (max-width: 700px){ .topbar{ padding-block:0.45rem; } .hdr-mark{ width:32px; height:32px; } }
+@media (max-width: 560px){ .hdr-sub{ display:none; } .hdr-word, .hdr-mr{ font-size:1.0625rem; } .tab{ padding:0.6rem 0.65rem 0.5rem; } .topbar-links .pill-outline:not(#runPill){ display:none; } .tools .text-input{ width:100%; } .tools > span[style]{ margin-left:0 !important; width:100%; } }
+</style>
+
+<div class="head" id="head">
+  <header class="topbar">
+    <div class="hdr-brand">
+      <svg class="hdr-mark" viewBox="0 0 128 128" width="46" height="46" aria-hidden="true"><path d="M64,14 L114.00,100.60 A100,100 0 0 1 14.00,100.60 Z" fill="none" stroke="#8FE9C8" stroke-width="7" stroke-linejoin="round"/><line x1="112.00" y1="97.14" x2="108.00" y2="90.21" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="96.83" y1="104.21" x2="94.10" y2="96.69" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="80.67" y1="108.54" x2="79.28" y2="100.66" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="64.00" y1="110.00" x2="64.00" y2="102.00" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="47.33" y1="108.54" x2="48.72" y2="100.66" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="31.17" y1="104.21" x2="33.90" y2="96.69" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="16.00" y1="97.14" x2="20.00" y2="90.21" stroke="#8FE9C8" stroke-width="2.4" stroke-linecap="round"/><line x1="64" y1="14" x2="85.21" y2="113.77" stroke="#3FD9AE" stroke-width="5" stroke-linecap="round"/><circle cx="64" cy="14" r="8" fill="#3FD9AE"/><circle cx="64" cy="14" r="3" fill="#FFFFFF"/><circle cx="79.80" cy="88.34" r="9" fill="#F2B341"/><circle cx="79.80" cy="88.34" r="14" fill="none" stroke="#F2B341" stroke-width="2" opacity="0.55"/></svg>
+      <div class="hdr-text">
+        <div class="hdr-name"><span class="hdr-word">Sextant</span><span class="hdr-mr">BEAMLINE SUMMARY</span><span class="hdr-beta" title="Beta release">beta 0.1.8</span><span class="hdr-lic" id="licChip" title="Free and open-source software (GNU AGPL-3.0)">Open source · AGPL-3.0</span></div>
+        <div class="hdr-sub">Every crystal of a beamline shift: Process → MR → Refine · by <a href="https://www.echolifesciences.com/" target="_blank" rel="noopener">Echo Life Sciences</a></div>
+      </div>
+    </div>
+    <div class="topbar-links">
+      <span class="pill-outline" id="runPill"><span class="dot"></span><span id="runPillText">Idle</span></span>
+      <span class="pill-outline" id="versPill"><span class="vers" id="versText">Process · MR · Refine</span></span>
+      <span class="pill-outline"><span class="dot"></span>Runs locally · images never leave this computer</span>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" id="tab-summary" data-app="summary" aria-selected="true" aria-controls="pane-summary"><span class="tdot" id="dot-summary"></span>Summary</button>
+    <span class="tab-sep" aria-hidden="true">·</span>
+    <button class="tab" role="tab" id="tab-process" data-app="process" aria-selected="false" aria-controls="pane-process"><span class="tdot" id="dot-process"></span><span class="tn">1</span>Process</button>
+    <span class="tab-sep" aria-hidden="true">›</span>
+    <button class="tab" role="tab" id="tab-mr" data-app="mr" aria-selected="false" aria-controls="pane-mr"><span class="tdot" id="dot-mr"></span><span class="tn">2</span>MR</button>
+    <span class="tab-sep" aria-hidden="true">›</span>
+    <button class="tab" role="tab" id="tab-refine" data-app="refine" aria-selected="false" aria-controls="pane-refine"><span class="tdot" id="dot-refine"></span><span class="tn">3</span>Refine</button>
+  </nav>
+</div>
+
+<main>
+<section id="pane-summary" role="tabpanel" aria-labelledby="tab-summary">
+  <div class="app">
+  <aside class="panel sidebar" aria-label="Set-up">
+      <!-- 1. data folder -->
+      <div class="card" id="srcCard">
+        <div class="card-head"><h2>Data folder</h2><span class="step" id="srcStep">WHERE THE IMAGES ARE</span></div>
+        <div class="card-body">
+          <div class="seg" role="group" aria-label="What the folder holds">
+            <button type="button" id="srcModeImages" data-mode="images" aria-pressed="true" title="Raw collections: every crystal is processed here by Sextant Process">1 · Diffraction images</button>
+            <button type="button" id="srcModeProc" data-mode="processed" aria-pressed="false" title="Data already processed by the beamline (autoPROC, XDS, DIALS/xia2, Aimless, fast_dp…): Process is skipped, MR and Refine run on them">2 · Processed data</button>
+          </div>
+          <div class="dropzone" id="srcDrop" tabindex="0" role="button" aria-label="Choose the data folder">
+            <div class="dz-title" id="srcDzTitle">Drop the data folder here</div>
+            <p id="srcDzSub">e.g. <code>…\20261094\data\20260604</code> · searched recursively for HDF5 (master + data) and CBF collections</p>
+          </div>
+          <div class="row"><button class="btn" type="button" id="srcPick">Choose folder</button><button class="btn" type="button" id="srcRescan" disabled>Rescan now</button><button class="btn" type="button" id="srcExample" title="Plays a simulated shift in about three minutes: two pucks, crystals collecting one after another, processing, MR, refinement and ligands. Every number is made up; no program runs.">Load example</button></div>
+          <div class="row"><label class="sub" for="srcEvery">Look for new data</label>
+            <select id="srcEvery"><option value="0">off</option><option value="30">every 30 s</option><option value="60" selected>every minute</option><option value="180">every 3 min</option></select></div>
+          <input type="file" id="srcInput" class="visually-hidden" webkitdirectory directory multiple>
+          <div class="status" id="srcStatus"><span class="badge">no folder</span><span class="sub">Nothing loaded yet.</span></div>
+          <p class="sub" id="srcHelp">Dropping the folder lets the page see collections that appear later. If your browser only gives a fixed copy of the folder, press <b>Choose folder</b> again to add new crystals.</p>
+        </div>
+      </div>
+
+      <!-- 2. samples -->
+      <div class="card" id="smpCard">
+        <div class="card-head"><h2>Samples and models</h2><span class="step">OPTIONAL</span></div>
+        <div class="card-body">
+          <div class="dropzone" id="smpDrop" tabindex="0" role="button" aria-label="Open the samples zip">
+            <div class="dz-title">Drop a zip with the spreadsheet and the models</div>
+            <p>.xlsx or .csv, plus the PDB / mmCIF models and the ligand CIFs it names (or drop the loose files together)</p>
+          </div>
+          <input type="file" id="smpInput" class="visually-hidden" multiple accept=".zip,.xlsx,.xls,.ods,.csv,.tsv,.txt,.pdb,.ent,.cif,.mmcif,.gz">
+          <div class="row"><button class="btn" type="button" id="smpTemplate">Download the spreadsheet template</button><button class="mini-btn" type="button" id="smpClear" hidden>Remove</button></div>
+          <p class="sub" id="smpHelp">Columns: <b>Folder</b> (crystal folder <code>CPS4584-2-08</code>, a whole puck <code>CPS4584-2</code>, or <code>*</code> for all), <b>Name</b>, <b>Sequence</b>, <b>PDB</b>, <b>SMILES</b>, <b>CIF</b>. Every column is optional. Without a name the folder name is used; without a PDB only Process runs; without a ligand CIF no ligand is searched.</p>
+          <div id="smpSummary"></div>
+        </div>
+      </div>
+
+      <!-- 3. outputs -->
+      <div class="card" id="outCard">
+        <div class="card-head"><h2>Where results go</h2><span class="step">ONE ZIP PER CRYSTAL</span></div>
+        <div class="card-body">
+          <div class="seg" role="group" aria-label="Output destination">
+            <button type="button" id="outModeFolder" data-mode="folder" aria-pressed="false">A folder</button>
+            <button type="button" id="outModeDrive" data-mode="drive" aria-pressed="false">Google Drive</button>
+            <button type="button" id="outModeBrowser" data-mode="browser" aria-pressed="true">Keep here</button>
+          </div>
+          <div id="outFolderBox" hidden>
+            <div class="dropzone" id="outDrop" tabindex="0" role="button" aria-label="Choose the output folder">
+              <div class="dz-title">Drop the output folder here, or click to choose it</div>
+              <p>Each crystal is written as <code>&lt;name&gt;.zip</code>, with the summary and the report beside them</p>
+            </div>
+          </div>
+          <div id="outDriveBox" hidden>
+            <div class="row"><input class="text-input" id="driveFolderName" type="text" style="flex:1;min-width:10rem" spellcheck="false" autocomplete="off" value="Sextant beamline"><button class="btn btn-primary" type="button" id="driveConnect">Connect and create the folder</button></div>
+            <p class="sub">Uses your Google Drive connector in Claude. Zips up to 16 MB go straight to the Drive folder; larger ones stay in this browser for download.</p>
+          </div>
+          <div class="status" id="outStatus"><span class="badge">kept here</span><span class="sub">Zips stay in this browser; download them from each row or all at once.</span></div>
+        </div>
+      </div>
+  </aside>
+
+  <div class="panel main">
+    <div class="intro">
+      <h1 id="pageTitle">Beamline shift</h1>
+      <p id="pageSub">Point the page at the beamline's data folder. Every crystal is processed as soon as its collection finishes, solved by molecular replacement when you give a model, refined, and saved as one zip.</p>
+      <div class="facts" id="facts"></div>
+    </div>
+
+    <section class="card" aria-live="polite">
+    <div class="runbar" id="runbar">
+      <div class="now">
+        <div id="nowLine"><b>Not started.</b> Choose the data folder (images, or data already processed at the beamline), then start.</div>
+        <div class="sub mono" id="nowSub" style="font-size:0.7rem"></div>
+        <div class="progress" aria-hidden="true"><i id="nowBar"></i></div>
+      </div>
+      <div class="run-row">
+        <button class="btn btn-primary" type="button" id="startBtn" disabled>Start processing</button>
+        <button class="btn btn-danger" type="button" id="pauseBtn" hidden>Pause after this step</button>
+      <div class="opts">
+        <label class="check" title="Collections whose metadata says they were aborted are listed but not processed"><input type="checkbox" id="optAborted"><span>Process aborted collections</span></label>
+        <label class="check"><input type="checkbox" id="optLigand" checked><span>Place ligands scored ≥</span></label>
+        <select id="optLigScore" aria-label="Minimum ligand score"><option value="60" selected>60 (likely)</option><option value="50">50</option><option value="40">40 (possible)</option></select>
+      </div>
+      </div>
+    </div>
+    </section>
+
+    <div class="section-title"><h2>Collection at a glance</h2><p class="sub" id="glanceSub">Fills in as crystals are found and processed.</p></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="glance">
+      <div class="card">
+        <div class="card-head"><h3>Pucks</h3>
+          <div class="legend" id="puckLegend"></div></div>
+        <div class="card-body"><div class="pucks" id="pucks"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Resolution and symmetry</h3></div>
+        <div class="card-body charts">
+          <div class="chart" id="chartRes"></div>
+          <div class="chart" id="chartSg"></div>
+          <div><h3 style="font-family:var(--font-sans);font-size:0.78rem;font-weight:600;margin-bottom:0.35rem">Best crystals</h3><div class="best-list" id="bestList"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>Crystals</h2><p class="sub">Process <span class="arrow">›</span> MR <span class="arrow">›</span> Refine for every crystal. Click a row for its collections, decisions and log.</p></div>
+    <div class="tools">
+      <input class="text-input" id="filterIn" type="search" placeholder="Filter by name, folder, space group" autocomplete="off" spellcheck="false" aria-label="Filter crystals">
+      <label class="sub" for="sortSel">Order</label>
+      <select id="sortSel"><option value="pos">puck and position</option><option value="time">collection time</option><option value="res">resolution</option><option value="name">sample name</option></select>
+      <span class="sub" id="countLine"></span>
+      <span style="margin-left:auto" class="row">
+        <button class="btn" type="button" id="dlAllBtn" hidden>Download all zips</button>
+        <button class="btn" type="button" id="csvBtn" disabled>Table (.csv)</button>
+        <button class="btn btn-primary" type="button" id="reportBtn" disabled>Collection report</button>
+      </span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="xt" id="xt">
+        <thead><tr><th>Position</th><th>Sample</th><th>Collections</th><th>Process</th><th>MR</th><th>Refine</th><th>Output</th></tr></thead>
+        <tbody id="xtBody"></tbody>
+      </table>
+      <div class="empty-state" id="xtEmpty"><b>No crystals yet.</b><br>Drop the data folder on the left (images, or data processed at the beamline), or press <b>Load example</b> to watch a simulated shift. Each crystal becomes a row here, placed in its puck.</div>
+    </div>
+  </div>
+  </div>
+</section>
+<section id="pane-process" role="tabpanel" aria-labelledby="tab-process" hidden><div class="frame-note" id="fnote-process">The crystal being processed appears here.</div><div class="frame-wrap"><iframe id="f-process" title="Sextant Process" allow="clipboard-write; fullscreen"></iframe></div></section>
+<section id="pane-mr" role="tabpanel" aria-labelledby="tab-mr" hidden><div class="frame-note" id="fnote-mr">Molecular replacement of the current crystal appears here.</div><div class="frame-wrap"><iframe id="f-mr" title="Sextant MR" allow="clipboard-write; fullscreen"></iframe></div></section>
+<section id="pane-refine" role="tabpanel" aria-labelledby="tab-refine" hidden><div class="frame-note" id="fnote-refine">Refinement and ligand fitting of the current crystal appear here.</div><div class="frame-wrap"><iframe id="f-refine" title="Sextant Refine" allow="clipboard-write; fullscreen"></iframe></div></section>
+</main>
+
+<div class="modal" id="repModal" hidden role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="repTitle">Collection report</h3>
+      <button class="btn" type="button" id="repSave">Save report</button>
+      <button class="btn" type="button" id="repClose">Close</button></div>
+    <iframe id="repFrame" title="Collection report"></iframe>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+'use strict';
+const VERSION = '0.1.10';
+const $ = (id) => document.getElementById(id);
+const APPS = ['process', 'mr', 'refine'];
+const PAGE = { process: 'process.html', mr: 'mr.html', refine: 'refine.html' };
+const NAME = { process: 'Sextant Process', mr: 'Sextant MR', refine: 'Sextant Refine' };
+const pct = (x, d = 1) => (x != null && isFinite(x) ? (100 * x).toFixed(d) + '%' : '—');
+const fx = (x, d = 2) => (x != null && isFinite(x) ? Number(x).toFixed(d) : '—');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clean = (s) => String(s || '').trim().replace(/[^A-Za-z0-9._+-]+/g, '_').replace(/^[._]+|[._]+$/g, '').slice(0, 80);
+const fmtDur = (s) => (!isFinite(s) ? '—' : s < 60 ? s.toFixed(0) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min');
+const fmtTime = (t) => { if (!t) return '—'; const d = new Date(t); return d.toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3600); }
+let renderQueued = false;
+function render() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; try { renderAll(); } catch (e) { console.error(e); } }); }
+
+// ================================================================ zip (read and write)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function streamBytes(u, ts) { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(ts)).arrayBuffer()); }
+const toU8 = (d) => (d instanceof Uint8Array ? d : d && d.buffer ? new Uint8Array(d.buffer, d.byteOffset || 0, d.byteLength) : new Uint8Array(d));
+async function unzip(buf) {
+  const u = toU8(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), out = [];
+  let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('not a zip file');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (name.endsWith('/')) continue;
+    const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true), start = off + 30 + lnl + lxl, raw = u.subarray(start, start + csize);
+    let data;
+    if (method === 0) data = raw.slice();
+    else if (method === 8) data = await streamBytes(raw, new DecompressionStream('deflate-raw'));
+    else continue;
+    out.push({ name, data });
+  }
+  return out;
+}
+async function zip(entries) {
+  const parts = [], cen = []; let off = 0; const now = new Date();
+  const dosT = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), dosD = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const en of entries) {
+    const data = typeof en.data === 'string' ? new TextEncoder().encode(en.data) : toU8(en.data);
+    const name = new TextEncoder().encode(en.name), crc = crc32(data);
+    let comp = data, method = 0;
+    if (data.length > 256 && !/\.(zip|gz|bz2|png|jpg|h5)$/i.test(en.name) && typeof CompressionStream !== 'undefined') { const c = await streamBytes(data, new CompressionStream('deflate-raw')); if (c.length < data.length * 0.95) { comp = c; method = 8; } }
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true); lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, comp.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, comp);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true); ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, comp.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + comp.length;
+  }
+  const cenSize = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cenSize, true); end.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(end.buffer)], total = all.reduce((a, b) => a + b.length, 0), outU = new Uint8Array(total);
+  let q = 0; for (const a of all) { outU.set(a, q); q += a.length; }
+  return outU;
+}
+// entries of a program's zip, without its top folder ("29HN_mr/…" → "…")
+async function zipEntries(bytes) {
+  const E = await unzip(bytes);
+  const tops = new Set(E.map((e) => (e.name.includes('/') ? e.name.split('/')[0] : '')));
+  if (tops.size === 1 && !tops.has('')) { const t = [...tops][0] + '/'; for (const e of E) e.name = e.name.slice(t.length); }
+  return E;
+}
+
+// ================================================================ blob store (IndexedDB, memory as fallback)
+const BLOB = (() => {
+  const mem = new Map(); let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res) => { try { const r = indexedDB.open('sextant-beamline', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+  const tx = async (mode, fn) => { const db = await open(); if (!db) return undefined; return new Promise((res) => { try { const t = db.transaction('b', mode), s = t.objectStore('b'); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => res(undefined); } catch (e) { res(undefined); } }); };
+  return {
+    async put(k, v) { const ok = await tx('readwrite', (s) => s.put(v, k)); if (ok === undefined) mem.set(k, v); else mem.delete(k); }, // memory only when IndexedDB refused
+    async get(k) { if (mem.has(k)) return mem.get(k); const v = await tx('readonly', (s) => s.get(k)); return v || null; },
+    async del(k) { mem.delete(k); await tx('readwrite', (s) => s.delete(k)); },
+    drop() { /* kept for callers: put() already keeps nothing in memory once IndexedDB has it */ },
+  };
+})();
+
+// ================================================================ embedded programs
+const FR = {};
+function frameEl(app) { return $('f-' + app); }
+function bridge(app) { try { const w = frameEl(app).contentWindow; return w && w.__sxBridge ? w.__sxBridge : null; } catch (e) { return null; } }
+async function topBytes(d) {
+  if (typeof d === 'string') return d;
+  let buf;
+  if (d && typeof d.arrayBuffer === 'function') buf = await d.arrayBuffer();
+  else if (d && d.buffer && typeof d.byteLength === 'number') buf = d.buffer.slice(d.byteOffset || 0, (d.byteOffset || 0) + d.byteLength);
+  else buf = d;
+  const src = new Uint8Array(buf), out = new Uint8Array(src.length); out.set(src); return out;
+}
+const SHARED_CLAUDE = {
+  use: async (name) => {
+    const api = window.claude ? await window.claude.use(name) : null;
+    if (name !== 'downloads' || !api) return api;
+    return { save: async (o) => { toast('Waiting for you to confirm the save of ' + o.filename + '…'); const r = await api.save({ filename: String(o.filename), data: await topBytes(o.data) }); toast('Saved ' + o.filename); return r; } };
+  },
+};
+async function sharedDownloads() { const api = await SHARED_CLAUDE.use('downloads'); if (!api) toast('Downloads are not available in this view.'); return api; }
+function shareRuntime(app) {
+  let w; try { w = frameEl(app).contentWindow; } catch (e) { return; }
+  if (!w) return;
+  try { w.getDownloads = sharedDownloads; } catch (e) { /* not writable */ }
+  try { if (w.claude !== SHARED_CLAUDE) w.claude = SHARED_CLAUDE; } catch (e) { /* read-only */ }
+}
+function loadFrame(app) { const f = frameEl(app); if (!f.getAttribute('src')) { f.addEventListener('load', () => shareRuntime(app)); f.setAttribute('src', PAGE[app]); } }
+async function frame(app) {
+  loadFrame(app);
+  const t0 = performance.now();
+  while (!bridge(app)) { if (performance.now() - t0 > 180000) throw new Error(NAME[app] + ' did not load.'); await sleep(200); }
+  return bridge(app);
+}
+const VERS = {};
+window.__sxHub = {
+  downloads() { return SHARED_CLAUDE.use('downloads'); },
+  ready(app) { FR[app] = true; shareRuntime(app); const b = bridge(app); try { if (b && b.version) VERS[app] = b.version(); } catch (e) { /* older bridge */ } renderVersions(); },
+  onResult() { /* the queue drives the programs; nothing to hand on here */ },
+};
+function renderVersions() { $('versText').textContent = APPS.map((a) => `${a === 'process' ? 'Process' : a === 'mr' ? 'MR' : 'Refine'} ${VERS[a] || '…'}`).join(' · '); }
+
+// tabs
+let current = 'summary';
+function showTab(app) {
+  current = app;
+  for (const a of ['summary', ...APPS]) { $('pane-' + a).hidden = a !== app; $('tab-' + a).setAttribute('aria-selected', a === app ? 'true' : 'false'); }
+  if (app !== 'summary') loadFrame(app);
+  try { history.replaceState(null, '', '#' + app); } catch (e) { /* ignore */ }
+  sizeFrames();
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.app)));
+function sizeFrames() { document.documentElement.style.setProperty('--top-h', ($('head').offsetHeight + 34) + 'px'); }
+window.addEventListener('resize', sizeFrames);
+
+// ================================================================ data folder: discovery
+/* SRC.kind: 'handle' (File System Access: live), 'entry' (dropped folder: live), 'snapshot' (a fixed file list) */
+// inside the claude.ai viewer the page is a cross-origin frame, where the folder picker is not allowed
+const XFRAME = (() => { try { return window.top !== window.self && !window.top.location.href; } catch (e) { return true; } })();
+const SRC = { kind: null, root: null, name: '', files: null, lastScan: 0, scanning: false, timer: null, scans: 0, error: null, mode: 'images' };
+const RX_MASTER = /^(.*)_master\.(h5|hdf5|nxs)$/i;
+const RX_DATA = /^(.*)_data_(\d+)\.(h5|hdf5)$/i;
+const RX_SER = /^(.*?)(\d+)\.(cbf|img|mccd|tif|tiff|smv)(\.gz|\.bz2)?$/i;
+const RX_META = /^(.*)_metadata(_\d+)?\.json$/i;
+const SKIP_DIR = /^(\.|snapshot|snapshots|proc|processing|autoproc|xds|dials|fast_dp|xia2|moth_)/i;
+async function listFiles() {
+  const out = []; const MAXD = SRC.mode === 'processed' ? 9 : 6;
+  // Load 2 looks inside the pipeline folders that Load 1 skips, and for reflection files instead of images
+  const skipDir = SRC.mode === 'processed' ? /^(\.|snapshot|snapshots)/i : SKIP_DIR;
+  const wantFile = SRC.mode === 'processed' ? (n) => RX_REFL.test(n) : (n) => /\.(h5|hdf5|nxs|json|cbf|img|mccd|tif|tiff|smv|gz|bz2)$/i.test(n);
+  if (SRC.kind === 'snapshot') {
+    for (const f of SRC.files) { const p = f.webkitRelativePath || f.name; const parts = p.split('/'); if (parts.slice(0, -1).some((d) => skipDir.test(d))) continue; if (!wantFile(f.name)) continue; out.push({ path: p, name: f.name, dir: parts.slice(0, -1).join('/'), size: f.size, mtime: f.lastModified, get: async () => f }); }
+    return out;
+  }
+  if (SRC.kind === 'handle') {
+    const walk = async (h, path, depth) => {
+      for await (const [name, ch] of h.entries()) {
+        if (ch.kind === 'directory') { if (depth < MAXD && !skipDir.test(name)) await walk(ch, path ? path + '/' + name : name, depth + 1); continue; }
+        if (!wantFile(name)) continue;
+        out.push({ path: (path ? path + '/' : '') + name, name, dir: path, get: () => ch.getFile() });
+      }
+    };
+    await walk(SRC.root, SRC.root.name, 0);
+    return out;
+  }
+  if (SRC.kind === 'entry') {
+    const readAll = (dir) => new Promise((res, rej) => { const rd = dir.createReader(), acc = []; const step = () => rd.readEntries((b) => { if (!b.length) res(acc); else { acc.push(...b); step(); } }, rej); step(); });
+    const walk = async (dir, path, depth) => {
+      for (const en of await readAll(dir)) {
+        if (en.isDirectory) { if (depth < MAXD && !skipDir.test(en.name)) await walk(en, path + '/' + en.name, depth + 1); continue; }
+        if (!wantFile(en.name)) continue;
+        out.push({ path: path + '/' + en.name, name: en.name, dir: path, get: () => new Promise((r, j) => en.file(r, j)) });
+      }
+    };
+    await walk(SRC.root, SRC.root.name, 0);
+    return out;
+  }
+  return out;
+}
+
+/* crystals: one per folder with a collection. Unipuck folders are <puck>-<pos>, pos 1–16 (CPS4584-2-08 → puck CPS4584-2, 8). */
+const X = new Map(); // id → crystal
+function puckOf(folder) { const m = /^(.+?)[-_](\d{1,2})$/.exec(folder); if (m && +m[2] >= 1 && +m[2] <= 16) return { puck: m[1], pos: +m[2] }; return { puck: null, pos: null }; }
+function sweepLabel(prefix, folder) {
+  let s = prefix.startsWith(folder) ? prefix.slice(folder.length).replace(/^[_-]+/, '') : prefix;
+  const m = /^(\d{1,4})(?:_\d+)?$/.exec(s); if (m) return m[1];
+  return s || prefix;
+}
+function newCrystal(id, folder, dir) {
+  const pk = puckOf(folder);
+  return { id, folder, dir, puck: pk.puck, pos: pk.pos, sweeps: new Map(), state: 'collecting', best: null, mr: null, refine: null, lig: null, saved: null, error: null, log: [], t: {}, firstSeen: Date.now(), dirty: false };
+}
+function xlog(c, level, text) { c.log.push({ t: new Date().toISOString(), level, text }); }
+
+async function scan(manual) {
+  if (!SRC.kind || SRC.scanning || SRC.kind === 'example') return;
+  SRC.scanning = true; SRC.error = null; renderSource();
+  try {
+    const files = await listFiles();
+    if (SRC.mode === 'processed') { await scanProcessed(files); SRC.lastScan = Date.now(); SRC.scans++; if (manual) toast(`${X.size} crystal${X.size === 1 ? '' : 's'} with processed data found`); $('startBtn').disabled = !X.size; kick(); SRC.scanning = false; renderSource(); render(); return; }
+    const byDir = new Map();
+    for (const f of files) { if (!byDir.has(f.dir)) byDir.set(f.dir, []); byDir.get(f.dir).push(f); }
+    const seen = new Set();
+    for (const [dir, fl] of byDir) {
+      const masters = fl.filter((f) => RX_MASTER.test(f.name));
+      const series = new Map();
+      if (!masters.length) for (const f of fl) { const m = RX_SER.exec(f.name); if (m) { const tpl = m[1] + '#'.repeat(m[2].length) + '.' + m[3] + (m[4] || ''); if (!series.has(tpl)) series.set(tpl, []); series.get(tpl).push(f); } }
+      if (!masters.length && ![...series.values()].some((s) => s.length >= 5)) continue;
+      const folder = dir.split('/').pop() || dir, id = dir;
+      let c = X.get(id); if (!c) { c = newCrystal(id, folder, dir); X.set(id, c); cfgBump(); xlog(c, 'run', 'Crystal folder found'); }
+      seen.add(id);
+      for (const mf of masters) {
+        const prefix = RX_MASTER.exec(mf.name)[1];
+        const data = fl.filter((f) => { const m = RX_DATA.exec(f.name); return m && m[1] === prefix; });
+        const label = sweepLabel(prefix, folder);
+        const runKey = prefix.replace(/_\d+$/, ''); // CPS1698-3-05_0002_5857 → CPS1698-3-05_0002
+        const metas = fl.filter((f) => { const m = RX_META.exec(f.name); return m && (prefix.startsWith(m[1]) || m[1] === runKey); });
+        await updateSweep(c, prefix, { kind: 'h5', label, files: [mf, ...data, ...metas], master: mf, nData: data.length, metas });
+      }
+      for (const [tpl, sf] of series) if (sf.length >= 5) await updateSweep(c, tpl, { kind: 'series', label: sweepLabel(tpl.replace(/#+\..*$/, '').replace(/[_-]$/, ''), folder) || tpl, files: sf.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })), master: null, nData: sf.length, metas: [] });
+      refreshCrystalState(c);
+    }
+    SRC.lastScan = Date.now(); SRC.scans++;
+    if (manual) toast(`${X.size} crystal${X.size === 1 ? '' : 's'} found`);
+    $('startBtn').disabled = !X.size;
+    kick();
+  } catch (e) {
+    if (SRC.kind === 'handle' && SRC.altEntry) { // this view refused the handle: read the dropped folder the older way
+      SRC.kind = 'entry'; SRC.root = SRC.altEntry; SRC.altEntry = null; SRC.scanning = false; return scan(manual);
+    }
+    SRC.error = e.message || String(e);
+  }
+  SRC.scanning = false; renderSource(); render();
+}
+
+/* a collection is ready when its bluesky metadata JSON carries the "stop" document (written last, after every data file);
+ * without metadata, when the master and the data files stop changing between two scans a minute apart */
+async function updateSweep(c, key, info) {
+  let s = c.sweeps.get(key);
+  if (!s) { s = { key, label: info.label, kind: info.kind, status: 'collecting', sig: '', sigSince: 0, meta: {}, proc: null, error: null, files: [], t: {} }; c.sweeps.set(key, s); xlog(c, 'run', `Collection ${info.label} found`); }
+  s.files = info.files; s.label = info.label;
+  if (s.status === 'done' || s.status === 'failed' || s.status === 'working') return; // nothing more to learn from the folder
+  const live = SRC.kind !== 'snapshot';
+  if (info.metas.length) {
+    const mf = info.metas[info.metas.length - 1];
+    try {
+      const f = await mf.get();
+      if (!s.metaSize || s.metaSize !== f.size) { s.metaSize = f.size; s.meta = parseMeta(await f.text()); }
+    } catch (e) { /* being written */ }
+  }
+  const sig = `${info.nData}|${info.master ? 'm' : ''}`;
+  if (sig !== s.sig) { s.sig = sig; s.sigSince = Date.now(); }
+  const prev = s.status;
+  if (s.meta.stop) s.status = s.meta.exit === 'success' ? 'ready' : 'aborted';
+  else if (!live) s.status = info.master || info.kind === 'series' ? 'ready' : 'collecting';
+  else if ((info.master || info.kind === 'series') && Date.now() - s.sigSince > 55000 && SRC.scans > 0) s.status = 'ready';
+  else s.status = 'collecting';
+  if (s.status === 'aborted' && $('optAborted').checked) s.status = 'ready';
+  if (prev !== s.status && s.status !== 'collecting') xlog(c, s.status === 'ready' ? 'good' : 'warn', `Collection ${s.label}: ${s.status === 'ready' ? 'finished' : 'aborted (' + (s.meta.exit || '?') + ')'}`);
+}
+function parseMeta(text) {
+  const g = (re) => { const m = re.exec(text); return m ? m[1] : null; };
+  const sm = /\[\s*"stop"\s*,/g; let stopIdx = -1, mm; while ((mm = sm.exec(text))) stopIdx = mm.index;
+  if (stopIdx < 0 && /"document_type"\s*:\s*"stop"/.test(text)) stopIdx = text.search(/"document_type"\s*:\s*"stop"/);
+  const tail = stopIdx >= 0 ? text.slice(stopIdx) : '';
+  const exit = stopIdx >= 0 ? (/"exit_status"\s*:\s*"(\w+)"/.exec(tail) || /"exit_status"\s*:\s*"(\w+)"/.exec(text) || [])[1] || null : null;
+  const loc = g(/"metadata_save_file_location"\s*:\s*"([^"]+)"/);
+  const t0 = g(/"time"\s*:\s*([\d.]+)/);
+  const t1 = stopIdx >= 0 ? (/"time"\s*:\s*([\d.]+)/.exec(tail) || [])[1] : null;
+  return {
+    stop: stopIdx >= 0, exit,
+    beamline: g(/"beamline_name"\s*:\s*"([^"]+)"/), location: loc, proposal: loc ? (/proposals\/(\w+)/.exec(loc) || [])[1] || null : null,
+    start: t0 ? +t0 * 1000 : null, end: t1 ? +t1 * 1000 : null,
+    flux: +g(/"flux"\s*:\s*([\d.eE+-]+)/) || null, temperature: +g(/"cryojet_temperature"\s*:\s*([\d.eE+-]+)/) || null,
+  };
+}
+function refreshCrystalState(c) {
+  const S = [...c.sweeps.values()];
+  if (S.some((s) => s.status === 'working') || c.state === 'mr' || c.state === 'refine') return;
+  if (S.some((s) => s.status === 'collecting')) { c.state = 'collecting'; return; }
+  if (S.some((s) => s.status === 'ready')) { c.state = 'queued'; return; }
+  if (c.state === 'collecting' || c.state === 'queued') c.state = S.some((s) => s.status === 'done') ? 'processed' : S.length && S.every((s) => s.status === 'aborted') ? 'skipped' : 'failed';
+}
+
+// sources: drop, picker, snapshot input
+function setSource(kind, root, files, name) {
+  if (SRC.kind === 'example') { stopExample(); X.clear(); OPEN.clear(); SMP.rows = []; SMP.files = new Map(); SMP.name = ''; SMP.warnings = []; cfgBump(); Q.running = false; setRunUi(); renderSamples(); }
+  SRC.kind = kind; SRC.root = root; SRC.files = files || null; SRC.name = name || (root && root.name) || 'folder'; SRC.scans = 0;
+  restoreState().finally(() => scan(true));
+  armTimer();
+}
+function armTimer() {
+  clearInterval(SRC.timer); SRC.timer = null;
+  const s = +$('srcEvery').value;
+  if (s > 0 && SRC.kind && SRC.kind !== 'snapshot') SRC.timer = setInterval(() => scan(false), s * 1000);
+}
+$('srcEvery').addEventListener('change', armTimer);
+function setSrcMode(m) {
+  if (SRC.mode === m) return;
+  if (SRC.kind === 'example') { stopExample(); X.clear(); OPEN.clear(); SRC.kind = null; SRC.name = ''; Q.running = false; setRunUi(); SMP.rows = []; SMP.files = new Map(); SMP.name = ''; cfgBump(); renderSamples(); $('srcStatus').innerHTML = '<span class="badge">no folder</span><span class="sub">Nothing loaded yet.</span>'; render(); }
+  if (Q.running) { toast('Pause the queue before changing the kind of data.'); return; }
+  SRC.mode = m;
+  $('srcModeImages').setAttribute('aria-pressed', String(m === 'images')); $('srcModeProc').setAttribute('aria-pressed', String(m === 'processed'));
+  $('srcStep').textContent = m === 'processed' ? 'PROCESS IS SKIPPED' : 'WHERE THE IMAGES ARE';
+  $('srcDzTitle').textContent = m === 'processed' ? 'Drop the folder with the beamline\'s processed data' : 'Drop the data folder here';
+  $('srcDzSub').innerHTML = m === 'processed' ? 'autoPROC, STARANISO, XDS/XSCALE, DIALS/xia2, Aimless, fast_dp, HKL-2000 · searched recursively for <code>.mtz</code>, <code>XDS_ASCII.HKL</code>, <code>XSCALE.HKL</code>, <code>.sca</code> and Sextant Process <code>.zip</code>; each crystal gets its best file, then MR and Refine'
+    : 'e.g. <code>…\\20261094\\data\\20260604</code> · searched recursively for HDF5 (master + data) and CBF collections';
+  if (SRC.kind) { X.clear(); cfgBump(); render(); scan(true); }
+}
+$('srcModeImages').addEventListener('click', () => setSrcMode('images'));
+$('srcModeProc').addEventListener('click', () => setSrcMode('processed'));
+$('srcRescan').addEventListener('click', () => scan(true));
+const dz = $('srcDrop');
+dz.addEventListener('click', () => $('srcPick').click());
+dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('srcPick').click(); } });
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', (e) => {
+  e.preventDefault(); dz.classList.remove('over');
+  const items = [...(e.dataTransfer.items || [])].filter((it) => it.kind === 'file');
+  // both must be taken now: the items are gone after the first await
+  const hp = items.map((it) => (it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null)));
+  const en = items.map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null));
+  (async () => {
+    const hs = await Promise.all(hp);
+    const h = hs.find((x) => x && x.kind === 'directory');
+    const d = en.find((x) => x && x.isDirectory);
+    if (h) { SRC.altEntry = d || null; return setSource('handle', h, null, h.name); }
+    if (d) return setSource('entry', d, null, d.name);
+    toast('Drop a folder, not single files.');
+  })();
+});
+$('srcPick').addEventListener('click', async () => {
+  if (window.showDirectoryPicker && !XFRAME) {
+    try { const h = await window.showDirectoryPicker({ id: 'sextant-beamline-data', mode: 'read' }); return setSource('handle', h, null, h.name); }
+    catch (e) { if (e && e.name === 'AbortError') return; /* not allowed in this frame: use the file input */ }
+  }
+  $('srcInput').value = ''; $('srcInput').click();
+});
+$('srcInput').addEventListener('change', () => {
+  const fs = Array.from($('srcInput').files || []); if (!fs.length) return;
+  const top = (fs[0].webkitRelativePath || '').split('/')[0] || 'folder';
+  // a new pick of the same folder adds what is new
+  setSource('snapshot', null, fs, top);
+});
+function renderSource() {
+  const st = $('srcStatus');
+  if (!SRC.kind) return;
+  const live = SRC.kind !== 'snapshot', ex = SRC.kind === 'example';
+  const nS = [...X.values()].reduce((a, c) => a + c.sweeps.size, 0);
+  if (ex) { st.innerHTML = `<span class="badge warn">example</span><span class="mono" style="font-size:0.74rem">${esc(SRC.name)}</span><span class="sub">${X.size} crystal${X.size === 1 ? '' : 's'} · ${nS} collection${nS === 1 ? '' : 's'} · every number is simulated</span>`; $('srcRescan').disabled = true; $('srcHelp').innerHTML = 'A simulated shift: crystals appear as if the beamline were collecting them, and the queue \"processes\", solves and refines each one with made-up results. Drop a real folder to leave the example.'; return; }
+  st.innerHTML = `<span class="badge ${live ? 'live' : 'warn'}">${live ? 'live' : 'fixed copy'}</span><span class="mono" style="font-size:0.74rem">${esc(SRC.name)}</span>` +
+    `<span class="sub">${X.size} crystal${X.size === 1 ? '' : 's'} · ${nS} collection${nS === 1 ? '' : 's'}${SRC.scanning ? ' · scanning…' : SRC.lastScan ? ' · scanned ' + new Date(SRC.lastScan).toLocaleTimeString() : ''}</span>` +
+    (SRC.error ? `<span class="sub badc">${esc(SRC.error)}</span>` : '');
+  $('srcRescan').disabled = !SRC.kind || SRC.scanning;
+  $('srcHelp').innerHTML = SRC.mode === 'processed'
+    ? (live ? 'The folder is watched: new processed files appear on their own. Each crystal keeps every file found; the best one (autoPROC, then STARANISO, xia2/DIALS, Aimless, fast_dp, XDS) goes to MR and Refine. Process is not run.' : 'Fixed copy of the folder: press <b>Choose folder</b> again to add files processed later. Process is not run; the best file of each crystal goes to MR and Refine.')
+    : (live ? 'The folder is watched: new crystals and collections appear on their own, and each is processed when its collection finishes.' : 'This browser gave a fixed copy of the folder, so new collections do not appear by themselves. Press <b>Choose folder</b> again to add them, or drop the folder onto the box above instead.');
+}
+
+// ================================================================ samples sheet and models
+const SMP = { rows: [], files: new Map(), name: '', warnings: [] };
+const COLS = {
+  key: /^(folder|pasta|crystal|cristal|position|posi[cç][aã]o|puck|well|id|dataset|beamline name|nome da pasta)$/i,
+  name: /^(name|nome|sample|amostra|sample name|nome da amostra|protein|prote[ií]na)$/i,
+  seq: /^(sequence|sequ[eê]ncia|seq|aa|amino ?acids?|sequ[eê]ncia de aa|fasta)$/i,
+  pdb: /^(pdb|model|modelo|search model|pdb file|arquivo pdb|mr model)$/i,
+  smiles: /^(smiles?|ligand smiles|smiles do ligante)$/i,
+  cif: /^(cif|ligand cif|dictionary|dicion[aá]rio|restraints|cif file|arquivo cif|ligante cif)$/i,
+};
+let xlsxReady = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xlsxReady || (xlsxReady = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => res(window.XLSX); s.onerror = () => { xlsxReady = null; rej(new Error('The spreadsheet reader could not be loaded; save the sheet as .csv and try again.')); }; document.head.appendChild(s); }));
+}
+function parseCsv(text) {
+  const sep = (text.split(/\r?\n/)[0].match(/\t/g) || []).length > (text.split(/\r?\n/)[0].match(/;/g) || []).length ? '\t' : (text.split(/\r?\n/)[0].match(/;/g) || []).length > (text.split(/\r?\n/)[0].match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; continue; }
+    if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+async function readSheet(name, data) {
+  if (/\.(csv|tsv|txt)$/i.test(name)) return parseCsv(new TextDecoder().decode(data));
+  const XL = await loadXlsx();
+  const wb = XL.read(data, { type: 'array' }); const ws = wb.Sheets[wb.SheetNames[0]];
+  return XL.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+}
+function gunzipMaybe(u) { return u[0] === 0x1f && u[1] === 0x8b ? streamBytes(u, new DecompressionStream('gzip')) : Promise.resolve(u); }
+async function loadSamples(fileList) {
+  const files = new Map(); let sheet = null; SMP.warnings = [];
+  const add = async (name, data) => {
+    const base = name.split('/').pop(); if (!base || base.startsWith('.') || name.includes('__MACOSX')) return;
+    if (/\.zip$/i.test(base)) { for (const e of await unzip(data)) await add(e.name, e.data); return; }
+    if (/\.(xlsx|xls|ods|csv|tsv)$/i.test(base) && !sheet) { sheet = { name: base, data }; return; }
+    let d = data; if (/\.gz$/i.test(base)) d = await gunzipMaybe(toU8(data));
+    files.set(base.replace(/\.gz$/i, '').toLowerCase(), { name: base.replace(/\.gz$/i, ''), data: d });
+  };
+  for (const f of fileList) await add(f.name, new Uint8Array(await f.arrayBuffer()));
+  if (!sheet && files.size) { const txt = [...files.values()].find((f) => /\.txt$/i.test(f.name)); if (txt) sheet = txt; }
+  if (!sheet) throw new Error('No spreadsheet (.xlsx or .csv) was found in what you dropped.');
+  const rows = (await readSheet(sheet.name, sheet.data)).map((r) => r.map((v) => String(v == null ? '' : v).trim()));
+  let h = rows.findIndex((r) => r.some((v) => Object.values(COLS).some((re) => re.test(v))));
+  if (h < 0) throw new Error('The spreadsheet has no recognised header (Folder, Name, Sequence, PDB, SMILES, CIF).');
+  const head = rows[h], idx = {}; for (const [k, re] of Object.entries(COLS)) idx[k] = head.findIndex((v) => re.test(v));
+  const out = [];
+  for (const r of rows.slice(h + 1)) {
+    if (!r.some((v) => v)) continue;
+    const g = (k) => (idx[k] >= 0 ? r[idx[k]] || '' : '');
+    const row = { key: g('key'), name: g('name'), seq: g('seq').replace(/\s+/g, ''), pdb: g('pdb'), smiles: g('smiles'), cif: g('cif') };
+    if (/^>/.test(g('seq'))) row.seq = g('seq');
+    row.model = row.pdb ? findFile(files, row.pdb, ['pdb', 'ent', 'cif', 'mmcif']) : null;
+    row.dict = row.cif ? findFile(files, row.cif, ['cif']) : null;
+    if (row.pdb && !row.model) SMP.warnings.push(`${row.key || row.name || 'row'}: model ${row.pdb} is not in the zip`);
+    if (row.cif && !row.dict) SMP.warnings.push(`${row.key || row.name || 'row'}: ligand file ${row.cif} is not in the zip`);
+    if (row.smiles && !row.cif) SMP.warnings.push(`${row.key || row.name || 'row'}: SMILES without a CIF; the ligand is recorded but not searched`);
+    out.push(row);
+  }
+  if (idx.key < 0 && out.length > 1) SMP.warnings.push('No Folder column: only the first row is used, for every crystal.');
+  SMP.rows = idx.key < 0 ? out.slice(0, 1).map((r) => Object.assign(r, { key: '*' })) : out; SMP.files = files; SMP.name = sheet.name;
+  cfgBump();
+  for (const c of X.values()) { const before = c.cfgSig, now = cfgSig(c); if (before && before !== now && c.state === 'done') { c.needsRedo = true; xlog(c, 'run', 'Samples sheet changed: MR and Refine will run again'); } }
+  renderSamples(); render(); kick();
+}
+function findFile(files, ref, exts) {
+  const b = ref.split(/[\\/]/).pop().toLowerCase(); if (files.has(b)) return files.get(b);
+  for (const e of exts) if (files.has(b + '.' + e)) return files.get(b + '.' + e);
+  const stem = b.replace(/\.[a-z0-9]+$/, ''); for (const [k, f] of files) if (k.replace(/\.[a-z0-9]+$/, '') === stem) return f;
+  return null;
+}
+/* the sheet row for a crystal: its exact folder, then its puck, then a wildcard row */
+function rowFor(c) {
+  if (!SMP.rows.length) return null;
+  const f = c.folder.toLowerCase(), p = (c.puck || '').toLowerCase();
+  let r = SMP.rows.find((x) => x.key && x.key.toLowerCase() === f); if (r) return r;
+  r = SMP.rows.find((x) => x.key && p && x.key.toLowerCase().replace(/[-_*]+$/, '') === p); if (r) return r;
+  r = SMP.rows.find((x) => x.key && x.key.endsWith('*') && x.key.length > 1 && f.startsWith(x.key.slice(0, -1).toLowerCase())); if (r) return r;
+  return SMP.rows.find((x) => !x.key || x.key === '*') || null;
+}
+const CFG = { v: 0, cache: new Map(), counts: null };
+function cfgBump() { CFG.v++; CFG.cache.clear(); CFG.counts = null; }
+function cfgOf(c) {
+  const k = c.id + '|' + X.size; if (CFG.cache.has(k)) return CFG.cache.get(k);
+  const v = cfgCompute(c); CFG.cache.set(k, v); return v;
+}
+function cfgCompute(c) {
+  const r = rowFor(c);
+  const nm = clean(r && r.name) || clean(c.folder);
+  if (!CFG.counts) { CFG.counts = new Map(); for (const o of X.values()) { const q = rowFor(o); if (q && q.name) { const n = clean(q.name); CFG.counts.set(n, (CFG.counts.get(n) || 0) + 1); } } }
+  const shared = r && r.name ? (CFG.counts.get(nm) || 0) > 1 : false;
+  return { row: r, name: nm, file: shared ? `${nm}_${clean(c.folder)}` : nm, seq: r && r.seq ? (r.seq.startsWith('>') ? r.seq : `>${nm}\n${r.seq}`) : '', model: r && r.model, dict: r && r.dict, smiles: r ? r.smiles : '', pdbRef: r ? r.pdb : '', cifRef: r ? r.cif : '' };
+}
+function cfgSig(c) { const g = cfgOf(c); return [g.name, g.seq.length, g.model && g.model.name, g.dict && g.dict.name].join('|'); }
+function renderSamples() {
+  const box = $('smpSummary');
+  $('smpClear').hidden = !SMP.rows.length;
+  if (!SMP.rows.length) { box.innerHTML = ''; return; }
+  const nMatch = (r) => [...X.values()].filter((c) => rowFor(c) === r).length;
+  box.innerHTML = `<p class="sub"><b>${esc(SMP.name)}</b> · ${SMP.rows.length} row${SMP.rows.length === 1 ? '' : 's'} · ${SMP.files.size} file${SMP.files.size === 1 ? '' : 's'}</p>` +
+    `<div class="mini-table-wrap"><table class="mini-table"><thead><tr><th>Folder</th><th>Name</th><th>Seq</th><th>Model</th><th>Ligand</th><th>Crystals</th></tr></thead><tbody>` +
+    SMP.rows.map((r) => `<tr><td class="m">${esc(r.key || '*')}</td><td>${esc(r.name || '—')}</td><td class="m">${r.seq ? r.seq.replace(/^>.*\n/, '').replace(/\s/g, '').length + ' aa' : '—'}</td>` +
+      `<td class="m ${r.pdb ? (r.model ? 'okc' : 'badc') : 'mutc'}">${r.pdb ? esc(r.pdb) + (r.model ? '' : ' ✕') : 'only Process'}</td>` +
+      `<td class="m ${r.cif ? (r.dict ? 'okc' : 'badc') : r.smiles ? 'warnc' : 'mutc'}" title="${esc(r.smiles)}">${r.cif ? esc(r.cif) + (r.dict ? '' : ' ✕') : r.smiles ? 'SMILES only' : '—'}</td><td class="m">${nMatch(r)}</td></tr>`).join('') +
+    `</tbody></table></div>` + SMP.warnings.slice(0, 6).map((w) => `<p class="note warn">${esc(w)}</p>`).join('');
+}
+const sd = $('smpDrop');
+sd.addEventListener('click', () => $('smpInput').click());
+sd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('smpInput').click(); } });
+sd.addEventListener('dragover', (e) => { e.preventDefault(); sd.classList.add('over'); });
+sd.addEventListener('dragleave', () => sd.classList.remove('over'));
+sd.addEventListener('drop', (e) => { e.preventDefault(); sd.classList.remove('over'); const fs = Array.from(e.dataTransfer.files || []); if (fs.length) loadSamples(fs).catch((err) => toast(err.message)); });
+$('smpInput').addEventListener('change', () => { const fs = Array.from($('smpInput').files || []); $('smpInput').value = ''; if (fs.length) loadSamples(fs).catch((err) => toast(err.message)); });
+$('smpClear').addEventListener('click', () => { SMP.rows = []; SMP.files = new Map(); SMP.name = ''; SMP.warnings = []; cfgBump(); renderSamples(); render(); });
+$('smpTemplate').addEventListener('click', async () => {
+  try {
+    const XL = await loadXlsx();
+    const wb = XL.utils.book_new();
+    const ws = XL.utils.aoa_to_sheet([['Folder', 'Name', 'Sequence', 'PDB', 'SMILES', 'CIF']]);
+    ws['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 50 }, { wch: 14 }, { wch: 40 }, { wch: 14 }];
+    XL.utils.book_append_sheet(wb, ws, 'Samples');
+    const help = XL.utils.aoa_to_sheet([
+      ['Column', 'What to write', 'Example'],
+      ['Folder', 'The crystal folder made by the beamline, a whole puck, or * for every crystal. The most specific row wins.', 'CPS4584-2-08 · CPS4584-2 · *'],
+      ['Name', 'The name you want for the sample. Empty: the folder name is used.', 'WNV-NS2B-NS3'],
+      ['Sequence', 'Amino-acid sequence (one letter, FASTA allowed). Used by MR for copies and identity, and by Refine.', 'MKVLAAGIVG…'],
+      ['PDB', 'File name of the search model inside the zip (.pdb or .cif). Empty: only Process runs.', '29HN.pdb'],
+      ['SMILES', 'SMILES of the ligand soaked or co-crystallised. Recorded in the summary and the report.', 'CC(=O)Nc1ccc(O)cc1'],
+      ['CIF', 'File name of the ligand restraints (CIF with _chem_comp_atom) inside the zip. Empty: no ligand search.', 'LIG.cif'],
+      [],
+      ['Put this sheet, the models and the ligand CIFs in one zip and drop it on the page.'],
+    ]);
+    help['!cols'] = [{ wch: 10 }, { wch: 90 }, { wch: 30 }];
+    XL.utils.book_append_sheet(wb, help, 'Help');
+    const data = new Uint8Array(XL.write(wb, { type: 'array', bookType: 'xlsx' }));
+    const dl = await SHARED_CLAUDE.use('downloads');
+    if (!dl) { toast('Downloads are not available in this view.'); return; }
+    await dl.save({ filename: 'sextant_beamline_samples.xlsx', data });
+  } catch (e) { if (!(e && e.code === 'declined')) toast(e.message || 'The template could not be made.'); }
+});
+
+// ================================================================ outputs: folder, Google Drive, this browser
+const OUT = { mode: 'browser', dir: null, drive: null, note: '' };
+const DRIVE = 'Google Drive';
+function setOutMode(m) {
+  OUT.mode = m;
+  for (const b of ['outModeFolder', 'outModeDrive', 'outModeBrowser']) $(b).setAttribute('aria-pressed', String($(b).dataset.mode === m));
+  $('outFolderBox').hidden = m !== 'folder'; $('outDriveBox').hidden = m !== 'drive';
+  renderOut(); render();
+}
+['outModeFolder', 'outModeDrive', 'outModeBrowser'].forEach((id) => $(id).addEventListener('click', () => setOutMode($(id).dataset.mode)));
+function renderOut() {
+  const st = $('outStatus');
+  if (OUT.mode === 'folder') st.innerHTML = OUT.dir ? `<span class="badge ok">folder</span><span class="mono" style="font-size:0.74rem">${esc(OUT.dir.name)}</span><span class="sub">${esc(OUT.note || 'Zips are written here as each crystal finishes.')}</span>` : `<span class="badge warn">no folder yet</span><span class="sub">${esc(OUT.note || 'Until a folder is chosen, zips stay in this browser.')}</span>`;
+  else if (OUT.mode === 'drive') st.innerHTML = OUT.drive ? `<span class="badge ok">Google Drive</span><span class="sub">Folder <b>${esc(OUT.drive.title)}</b>${OUT.drive.link ? ` · <a href="${esc(OUT.drive.link)}" target="_blank" rel="noopener">open</a>` : ''}. ${esc(OUT.note || '')}</span>` : `<span class="badge warn">not connected</span><span class="sub">${esc(OUT.note || 'Connect to create the folder. Until then zips stay in this browser.')}</span>`;
+  else st.innerHTML = `<span class="badge">kept here</span><span class="sub">Zips stay in this browser; download them from each row or all at once.</span>`;
+}
+async function pickOutFolder(h) {
+  try {
+    if (h.requestPermission) { const p = await h.requestPermission({ mode: 'readwrite' }); if (p !== 'granted') throw new Error('Writing to that folder was not allowed.'); }
+    // probe: can we write here?
+    const fh = await h.getFileHandle('.sextant_write_test', { create: true }); const w = await fh.createWritable(); await w.write('ok'); await w.close();
+    try { await h.removeEntry('.sextant_write_test'); } catch (e) { /* leave it */ }
+    OUT.dir = h; OUT.note = ''; toast('Results will be written to ' + h.name);
+    for (const c of X.values()) if (c.zipReady && (!c.saved || c.saved.where !== 'folder')) saveCrystal(c).catch(() => {});
+  } catch (e) { OUT.dir = null; OUT.note = (e && e.message ? e.message : 'The folder cannot be written from here') + '. Zips stay in this browser.'; }
+  renderOut();
+}
+const od = $('outDrop');
+od.addEventListener('click', async () => {
+  if (!window.showDirectoryPicker || XFRAME) { OUT.note = window.showDirectoryPicker ? 'Drag the output folder from your file manager onto this box.' : 'This browser cannot write to a folder. Choose Google Drive or keep the zips here.'; renderOut(); return; }
+  try { const h = await window.showDirectoryPicker({ id: 'sextant-beamline-out', mode: 'readwrite' }); await pickOutFolder(h); }
+  catch (e) { if (e && e.name === 'AbortError') return; OUT.note = 'The folder picker is not allowed here. Drop the output folder onto the box instead.'; renderOut(); }
+});
+od.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); od.click(); } });
+od.addEventListener('dragover', (e) => { e.preventDefault(); od.classList.add('over'); });
+od.addEventListener('dragleave', () => od.classList.remove('over'));
+od.addEventListener('drop', (e) => {
+  e.preventDefault(); od.classList.remove('over');
+  const it = [...(e.dataTransfer.items || [])].find((x) => x.kind === 'file');
+  if (!it || !it.getAsFileSystemHandle) { OUT.note = 'This browser cannot write to a dropped folder. Choose Google Drive or keep the zips here.'; renderOut(); return; }
+  it.getAsFileSystemHandle().then((h) => { if (!h || h.kind !== 'directory') { toast('Drop a folder.'); return; } pickOutFolder(h); }).catch(() => { OUT.note = 'That folder cannot be opened for writing.'; renderOut(); });
+});
+async function writeOut(name, data) { const fh = await OUT.dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+
+let MCP = null;
+async function mcp() { if (MCP) return MCP; MCP = window.claude ? await window.claude.use('mcp') : null; return MCP; }
+function mcpWhy(e) {
+  const c = e && e.code;
+  if (c === 'needs_reauth') return 'Reconnect Google Drive in claude.ai Settings → Connectors.';
+  if (c === 'server_not_connected' || c === 'selection_required') return 'Add the Google Drive connector in claude.ai Settings → Connectors.';
+  if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Google Drive was not allowed for this page. Allow it, then press Connect again.';
+  if (c === 'blocked_by_policy') return 'Your organisation blocks Google Drive here.';
+  if (c === 'server_unavailable') return 'Google Drive did not answer. Try again in a minute.';
+  return (e && e.message) || 'Google Drive refused the request.';
+}
+const driveId = (p) => (p && (p.id || (p.file && p.file.id) || (p.files && p.files[0] && p.files[0].id))) || null;
+const driveLink = (p) => (p && (p.webViewLink || p.alternateLink || (p.file && p.file.webViewLink))) || (driveId(p) ? 'https://drive.google.com/drive/folders/' + driveId(p) : null);
+$('driveConnect').addEventListener('click', async () => {
+  const api = await mcp();
+  if (!api) { OUT.note = 'Connectors are not available in this view. Open the page inside Claude.'; renderOut(); return; }
+  const title = ($('driveFolderName').value || '').trim() || 'Sextant beamline';
+  OUT.note = 'Creating the folder…'; renderOut();
+  try {
+    let r = await api.callTool(DRIVE, 'create_file', { title, contentMimeType: 'application/vnd.google-apps.folder' });
+    let p = r.payload;
+    if (!driveId(p) || (p.mimeType && p.mimeType !== 'application/vnd.google-apps.folder')) { r = await api.callTool(DRIVE, 'create_file', { title, mimeType: 'application/vnd.google-apps.folder' }); p = r.payload; }
+    if (!driveId(p)) throw new Error('Google Drive did not return the new folder.');
+    let fileArgs = false; try { fileArgs = !!(await api.listTools()).fileArgs; } catch (e) { /* inline only */ }
+    OUT.drive = { id: driveId(p), title: p.title || p.name || title, link: driveLink(p), fileArgs }; OUT.note = fileArgs ? 'Each zip is uploaded as its crystal finishes.' : 'This view can only send small files: zips over 700 kB stay in this browser.';
+    for (const c of X.values()) if (c.zipReady && (!c.saved || c.saved.where !== 'drive')) saveCrystal(c).catch(() => {});
+  } catch (e) { OUT.drive = null; OUT.note = mcpWhy(e); }
+  renderOut();
+});
+function b64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function driveUpload(name, data, mime) {
+  const api = await mcp(); if (!api || !OUT.drive) throw new Error('Google Drive is not connected.');
+  const u = typeof data === 'string' ? null : toU8(data);
+  const input = { title: name, parentId: OUT.drive.id, contentMimeType: mime, disableConversionToGoogleType: true };
+  if (u === null) input.textContent = data;
+  else if (OUT.drive.fileArgs) { if (u.length > 16 * 1048576) throw new Error('larger than 16 MB'); input.base64Content = { $file: { data: u, name, type: mime } }; }
+  else { if (u.length > 700 * 1024) throw new Error('too large for this view'); input.base64Content = b64(u); }
+  const r = await api.callTool(DRIVE, 'create_file', input);
+  return { id: driveId(r.payload), link: (r.payload && r.payload.webViewLink) || null };
+}
+
+// ================================================================ evaluation (colour = how safe the automatic result is)
+function evalProcess(r) {
+  if (!r) return 'idle';
+  if (r.external) return r.nref > 0 && r.dcut ? 'good' : 'warn';
+  const c = r.compl, oc = r.outerCompl;
+  return c >= 90 && (oc == null || oc >= 75) ? 'good' : c >= 80 ? 'warn' : 'bad';
+}
+function mrLevel(r) { return r && r.solutions && r.solutions.length ? Math.min(...r.solutions.map((s) => s.level)) : -1; }
+function evalMR(r) { const L = mrLevel(r); return L >= 2 ? 'good' : L === 1 ? 'warn' : 'bad'; }
+function expectedRfree(d) { return !isFinite(d) ? 0.30 : d < 1.8 ? 0.24 : d < 2.3 ? 0.27 : d < 2.8 ? 0.29 : d < 3.3 ? 0.32 : 0.35; }
+function evalRefine(r) {
+  if (!r || r.rfree == null) return 'idle';
+  const gap = r.rfree - r.rwork, exp = expectedRfree(r.dmin), ro = r.rama && r.rama.n ? r.rama.outlier / r.rama.n : null;
+  if (r.rfree > exp + 0.07 || gap > 0.12 || (ro != null && ro > 0.05)) return 'bad';
+  if (r.rfree > exp || gap > 0.07 || (ro != null && ro > 0.01)) return 'warn';
+  return 'good';
+}
+/* the collection carried on: most complete first (≥ 85 % counts as complete), then the best resolution, then CC½ */
+function chooseSweep(c) {
+  const S = [...c.sweeps.values()].filter((s) => s.proc && s.proc.result);
+  if (!S.length) return null;
+  const key = (s) => { const r = s.proc.result; return r.external ? [1, r.rank || 0, -r.dcut, 0] : [r.compl >= 85 ? 1 : 0, 0, -r.dcut, r.compl]; };
+  S.sort((a, b) => { const A = key(a), B = key(b); for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return B[i] - A[i]; return 0; });
+  return S[0];
+}
+const resOf = (c) => (c.best && c.best.proc && c.best.proc.result ? c.best.proc.result.dcut : null);
+const sgOf = (c) => (c.mr && c.mr.spgName ? c.mr.spgName : c.best && c.best.proc && c.best.proc.result ? c.best.proc.result.sg : null);
+const rampOf = (d) => (d == null ? null : d <= 1.5 ? 'r1' : d <= 2.0 ? 'r2' : d <= 2.5 ? 'r3' : d <= 3.0 ? 'r4' : 'r5');
+
+// ================================================================ the queue
+const Q = { running: false, pause: false, busy: null, step: '', t0: 0, done: 0 };
+function kick() { if (Q.running && !Q.busy) loopOnce(); }
+function nextJob() {
+  const C = [...X.values()].sort(byCollectionTime);
+  // 1. a finished collection that has not been processed
+  for (const c of C) for (const s of c.sweeps.values()) if (s.status === 'ready') return { kind: 'process', c, s };
+  // 2. a crystal whose collections are all processed: choose one, then MR and Refine
+  for (const c of C) {
+    const S = [...c.sweeps.values()];
+    if (!S.length || S.some((s) => s.status === 'collecting' || s.status === 'ready' || s.status === 'working')) continue;
+    if (c.state === 'done' && !c.needsRedo) continue;
+    if (c.state === 'failed' && !c.needsRedo) continue;
+    if (c.state === 'skipped') continue;
+    if (S.some((s) => s.status === 'done')) return { kind: 'solve', c };
+    if (S.some((s) => s.status === 'failed') && !c.saved) return { kind: 'solve', c }; // nothing processed: still save the log and summary
+    c.state = S.every((s) => s.status === 'aborted') ? 'skipped' : 'failed';
+  }
+  return null;
+}
+function byCollectionTime(a, b) { const ta = firstTime(a), tb = firstTime(b); return ta !== tb ? ta - tb : a.folder.localeCompare(b.folder, 'en', { numeric: true }); }
+function firstTime(c) { let t = Infinity; for (const s of c.sweeps.values()) if (s.meta && s.meta.start) t = Math.min(t, s.meta.start); return isFinite(t) ? t : c.firstSeen; }
+async function loopOnce() {
+  if (Q.busy) return;
+  while (Q.running && !Q.pause) {
+    const job = nextJob();
+    if (!job) { Q.busy = null; setNow(SRC.kind && SRC.kind !== 'snapshot' ? '<b>Waiting for the next collection.</b> The folder is checked ' + ($('srcEvery').value > 0 ? 'every ' + ($('srcEvery').value >= 60 ? $('srcEvery').value / 60 + ' min' : $('srcEvery').value + ' s') : 'when you press Rescan') + '.' : '<b>Every crystal is done.</b> Generate the collection report below.', 1); render(); return; }
+    Q.busy = job;
+    try { if (job.kind === 'process') await doProcess(job.c, job.s); else await doSolve(job.c); }
+    catch (e) { console.error(e); }
+    Q.busy = null; Q.done++; render(); persist();
+  }
+  if (Q.pause) { Q.running = false; Q.pause = false; setRunUi(); setNow('<b>Paused.</b> Press Start to go on.', null); }
+}
+function setNow(html, frac) { $('nowLine').innerHTML = html; if (frac != null) $('nowBar').style.width = (100 * frac).toFixed(0) + '%'; }
+function setRunUi() {
+  $('startBtn').hidden = Q.running; $('pauseBtn').hidden = !Q.running;
+  $('runPill').classList.toggle('run', Q.running); $('runPillText').textContent = Q.running ? 'Processing' : 'Idle';
+  for (const a of APPS) $('dot-' + a).className = 'tdot' + (Q.running && Q.step === a ? ' run' : '');
+}
+$('startBtn').addEventListener('click', () => {
+  if (!X.size) return;
+  Q.running = true; Q.pause = false; $('pauseBtn').textContent = 'Pause after this step'; setRunUi();
+  APPS.forEach(loadFrame); // the programs start loading now
+  loopOnce();
+});
+$('pauseBtn').addEventListener('click', () => {
+  if (!Q.busy) { Q.running = false; Q.pause = false; setRunUi(); setNow('<b>Paused.</b> Press Start to go on.', null); return; }
+  Q.pause = true; $('pauseBtn').textContent = 'Pausing after this step…';
+});
+setInterval(() => {
+  const sub = $('nowSub');
+  if (!Q.busy || !Q.step) { sub.textContent = ''; return; }
+  try { const d = frameEl(Q.step).contentDocument, t = d.getElementById('stageText'), tt = d.getElementById('timeText'), pb = d.getElementById('progBar');
+    sub.textContent = `${NAME[Q.step]}: ${t ? t.textContent.trim() : ''}${tt && tt.textContent.trim() ? ' · ' + tt.textContent.trim() : ''}${pb && pb.style.width ? ' · ' + pb.style.width : ''}`; } catch (e) { sub.textContent = ''; }
+}, 1500);
+function stepUi(app, html) {
+  Q.step = app; setRunUi();
+  $('fnote-' + app).innerHTML = html;
+}
+
+async function doProcess(c, s) {
+  if (s.kind === 'sim') return simProcess(c, s);
+  if (s.kind === 'processed') return doImport(c, s);
+  const cfg = cfgOf(c);
+  s.status = 'working'; c.state = 'working'; s.error = null; render();
+  const t0 = performance.now();
+  stepUi('process', `Processing <b>${esc(c.folder)}</b> · collection ${esc(s.label)}`);
+  setNow(`<b>Process</b> · ${esc(cfg.name)} (${esc(c.folder)}) · collection ${esc(s.label)}: reading ${s.files.length} files`, 0.1);
+  xlog(c, 'run', `Process started on collection ${s.label}`);
+  try {
+    const files = []; for (const f of s.files) files.push(await f.get());
+    const pb = await frame('process');
+    pb.setSample(`${cfg.file}_${clean(s.label)}`);
+    const opened = await pb.openFiles(files);
+    s.images = opened.meta || null;
+    setNow(`<b>Process</b> · ${esc(cfg.name)} · collection ${esc(s.label)}: ${opened.meta ? opened.meta.nframes + ' images' : ''} · spots, indexing, integration, symmetry, scaling`, 0.35);
+    const sum = await pb.runAll();
+    const z = await pb.exportZip();
+    await BLOB.put(`${c.id}|${s.key}|process`, z.bytes); BLOB.drop(`${c.id}|${s.key}|process`);
+    s.proc = sum; s.zipName = z.name; s.status = 'done'; s.t.process = (performance.now() - t0) / 1000;
+    const r = sum.result;
+    xlog(c, evalProcess(r), `Collection ${s.label}: ${fx(r.dcut)} Å, ${r.sg}, ${fx(r.compl, 1)}% complete, CC½ ${fx(r.cchalf, 3)} (${fmtDur(s.t.process)})`);
+  } catch (e) {
+    s.status = 'failed'; s.error = e.message || String(e); s.t.process = (performance.now() - t0) / 1000;
+    xlog(c, 'bad', `Collection ${s.label}: ${s.error}`);
+  }
+  c.state = 'collecting'; refreshCrystalState(c);
+  if (c.state !== 'collecting' && c.state !== 'queued') c.state = [...c.sweeps.values()].some((x) => x.status === 'done') ? 'processed' : 'failed';
+  c.needsRedo = true;
+}
+
+async function doSolve(c) {
+  if (c.sim) return simSolve(c);
+  const cfg = cfgOf(c); c.needsRedo = false; c.error = null; c.cfgSig = cfgSig(c);
+  const best = chooseSweep(c);
+  c.best = best; c.mr = null; c.refine = null; c.lig = null; c.mrZip = null; c.refZip = null;
+  if (best) xlog(c, 'good', `${best.kind === 'processed' ? 'Processed file ' + best.key : 'Collection ' + best.label} carried on (${[...c.sweeps.values()].filter((s) => s.proc).length > 1 ? (best.kind === 'processed' ? 'preferred pipeline, then best resolution' : 'most complete, then best resolution') : (best.kind === 'processed' ? 'the only file' : 'the only one processed')})`);
+  try {
+    if (!best) throw new Error('No collection could be processed.');
+    if (cfg.model) {
+      c.state = 'mr'; render();
+      const t0 = performance.now();
+      stepUi('mr', `Molecular replacement · <b>${esc(cfg.name)}</b> (${esc(c.folder)}) with ${esc(cfg.model.name)}`);
+      setNow(`<b>MR</b> · ${esc(cfg.name)} (${esc(c.folder)}) · ${esc(cfg.model.name)} · rotation and translation search`, 0.55);
+      const mb = await frame('mr');
+      mb.setSample(cfg.file);
+      const pz = await BLOB.get(`${c.id}|${best.key}|process`);
+      await mb.loadData(best.zipName, pz);
+      mb.loadModel(cfg.model.name, new TextDecoder().decode(cfg.model.data));
+      mb.setSeq(cfg.seq, cfg.name + '.fasta');
+      const r = await mb.run();
+      c.mr = r; c.t = c.t || {}; c.t.mr = (performance.now() - t0) / 1000;
+      const mz = await mb.bundle(); await BLOB.put(`${c.id}|mr`, mz.bytes); c.mrZipName = mz.name;
+      const st = evalMR(r);
+      xlog(c, st, `MR: ${r.solutions.length} cop${r.solutions.length > 1 ? 'ies' : 'y'}, TFZ ${fx(Math.max(...r.solutions.map((x) => x.tfz)), 1)}, CC ${fx(r.ccFinal, 3)}${r.sg ? `, space group changed ${r.sg.from} → ${r.sg.name}` : ''}${r.phased ? `, R ${pct(r.phased.rwork)} / R-free ${pct(r.phased.rfree)}` : ''} (${fmtDur(c.t.mr)})`);
+      if (st === 'bad') throw new Error('MR did not find a convincing solution; refinement skipped.');
+      // ---- Refine (and the ligand)
+      c.state = 'refine'; render();
+      const t1 = performance.now();
+      stepUi('refine', `Refinement · <b>${esc(cfg.name)}</b> (${esc(c.folder)})`);
+      setNow(`<b>Refine</b> · ${esc(cfg.name)} (${esc(c.folder)}) · refinement, waters, validation`, 0.75);
+      const rb = await frame('refine');
+      rb.setSample(cfg.file);
+      rb.clearDicts();
+      let codes = [];
+      if (cfg.dict && $('optLigand').checked) { try { codes = rb.addDict(cfg.dict.name, new TextDecoder().decode(cfg.dict.data)); } catch (e) { xlog(c, 'warn', 'Ligand CIF: ' + e.message); } }
+      await rb.loadBundle(mz.name, mz.bytes);
+      rb.setSeq(cfg.seq, cfg.name + '.fasta');
+      let rr = await rb.run();
+      c.refine = rr; xlog(c, evalRefine(rr), `Refine: R ${pct(rr.rwork)} / R-free ${pct(rr.rfree)} at ${fx(rr.dmin)} Å`);
+      if (codes.length) try {
+        setNow(`<b>Refine</b> · ${esc(cfg.name)} · searching the map for ${esc(codes.join(', '))}`, 0.85);
+        const lf = await rb.ligandFit({ minScore: +$('optLigScore').value });
+        c.lig = { codes, placed: lf.placed, candidates: lf.candidates, smiles: cfg.smiles };
+        if (lf.pdb) {
+          xlog(c, 'good', `Ligand: ${lf.placed.map((p) => `${p.code} in chain ${p.chain} (score ${fx(p.score, 0)}, RSCC ${fx(p.rscc)})`).join('; ')}; refining again with the ligand`);
+          rb.loadModelText(`${cfg.file}_ligand.pdb`, lf.pdb);
+          setNow(`<b>Refine</b> · ${esc(cfg.name)} · refinement with ${esc(codes.join(', '))}`, 0.92);
+          rr = await rb.run(); c.refine = rr; c.refine.withLigand = true;
+          xlog(c, evalRefine(rr), `Refine with ligand: R ${pct(rr.rwork)} / R-free ${pct(rr.rfree)}`);
+        } else xlog(c, 'warn', `Ligand: no pose of ${codes.join(', ')} scored ${$('optLigScore').value} or more` + (lf.candidates.length ? ` (best ${fx(lf.candidates[0].score, 0)}, ${lf.candidates[0].verdict})` : ''));
+      } catch (e) { xlog(c, 'warn', 'Ligand search stopped: ' + (e.message || e) + '. The model is saved without the ligand.'); if (!c.lig) c.lig = { codes, placed: [], candidates: [], smiles: cfg.smiles, error: e.message || String(e) }; }
+      else if (cfg.smiles && !cfg.dict) xlog(c, 'idle', 'Ligand SMILES recorded; no CIF, so no ligand search');
+      c.t.refine = (performance.now() - t1) / 1000;
+      const rz = await rb.bundle(); await BLOB.put(`${c.id}|refine`, rz.bytes); c.refZipName = rz.name;
+    } else xlog(c, 'idle', 'No model for this crystal: Process only');
+    c.state = 'done';
+  } catch (e) { c.error = e.message || String(e); c.state = c.best ? 'done' : 'failed'; c.needsRedo = false; xlog(c, 'bad', c.error); }
+  stepUi('process', 'The crystal being processed appears here.'); Q.step = ''; setRunUi();
+  await saveCrystal(c);
+}
+
+// ================================================================ Load 2: data already processed at the beamline
+/* The data folder can hold two kinds of input. Load 1 (images): every collection is processed here by Sextant Process.
+ * Load 2 (processed data): the beamline's own pipelines already ran — autoPROC, STARANISO, XDS/XSCALE, DIALS/xia2,
+ * Aimless, fast_dp, HKL-2000 — and their reflection files are found instead (MTZ, XDS_ASCII.HKL / XSCALE.HKL, .sca,
+ * a Sextant Process .zip), identified from their headers, converted to MTZ when needed, and handed to MR and Refine.
+ * Process is skipped for those crystals. */
+const RX_REFL = /(\.mtz(\.gz)?|\.sca|\.zip)$|^(XDS_ASCII|XSCALE)[^/]*\.HKL$/i;
+const RX_PIPE_DIR = /^(autoproc|autoPROC|staraniso|xia2|xia2[-_.]|dials|xds|xdsme|fast_dp|fastdp|aimless|processed|processing|proc|DataFiles|edna|autoprocessing|hkl2000|scalepack|truncate|ap[-_]|multi|xds_run)/i;
+const RX_SKIP_REFL = /unmerged|INTEGRATE|_anom\b|anomalous|\.bak$|free_only|HKL_base/i;
+const PIPE_RANK = [ // [regex on the full lower-case path, label, rank]: higher rank is carried on when a crystal has several
+  [/staraniso/, 'autoPROC / STARANISO', 9], [/autoproc|truncate-unique|aimless_alldata|truncate_alldata/, 'autoPROC', 10],
+  [/xia2.*dials|dials.*xia2|xia2-dials|dials/, 'xia2 / DIALS', 8], [/xia2|3dii|3dr/, 'xia2 / XDS', 7], [/aimless/, 'Aimless', 6],
+  [/fast_dp|fastdp/, 'fast_dp', 5], [/xscale/, 'XSCALE', 4], [/xds_ascii|\bxds\b/, 'XDS', 4], [/\.sca$|scalepack|hkl2000|hkl-2000/, 'HKL-2000', 3],
+  [/_process\.zip$|sextant/, 'Sextant Process', 6], [/phenix/, 'Phenix', 2],
+];
+function pipelineOf(path) { const p = path.toLowerCase(); for (const [re, label, rank] of PIPE_RANK) if (re.test(p)) return { label, rank }; return { label: path.split('/').pop(), rank: 1 }; }
+/* the crystal folder of a processed file: the nearest ancestor named like a Unipuck position (CPS4584-2-08), else the folder
+ * above the first pipeline folder on the path, else the file's own folder */
+function crystalDirOf(path) {
+  const parts = path.split('/'); const dirs = parts.slice(0, -1);
+  for (let i = dirs.length - 1; i >= 1; i--) if (puckOf(dirs[i]).puck) return dirs.slice(0, i + 1).join('/');
+  for (let i = 1; i < dirs.length; i++) if (RX_PIPE_DIR.test(dirs[i])) return dirs.slice(0, Math.max(1, i)).join('/');
+  return dirs.join('/');
+}
+async function scanProcessed(files) {
+  const byCrystal = new Map();
+  for (const f of files) {
+    if (!RX_REFL.test(f.name) || RX_SKIP_REFL.test(f.path)) continue;
+    const dir = crystalDirOf(f.path); if (!byCrystal.has(dir)) byCrystal.set(dir, []); byCrystal.get(dir).push(f);
+  }
+  for (const [dir, fl] of byCrystal) {
+    const folder = dir.split('/').pop() || dir, id = dir;
+    let c = X.get(id); if (!c) { c = newCrystal(id, folder, dir); X.set(id, c); cfgBump(); xlog(c, 'run', 'Crystal folder found (processed data)'); }
+    for (const f of fl) {
+      const rel = f.path.slice(dir.length + 1), pipe = pipelineOf(f.path);
+      let s = c.sweeps.get(rel);
+      if (!s) { s = { key: rel, label: pipe.label, kind: 'processed', status: 'ready', sig: '', sigSince: 0, meta: {}, proc: null, error: null, files: [f], t: {}, rank: pipe.rank, file: f.name }; c.sweeps.set(rel, s); xlog(c, 'good', `Processed data found: ${rel} (${pipe.label})`); }
+      else { s.files = [f]; s.kind = 'processed'; if (!s.rank) s.rank = pipe.rank; }
+    }
+    refreshCrystalState(c);
+  }
+}
+// ---- identification of reflection files (header only)
+const DATA_PROGRAMS = [
+  [/STARANISO/i, 'autoPROC / STARANISO'], [/autoPROC|AUTOPROC/, 'autoPROC'], [/xia2/i, 'xia2 / DIALS'], [/\bDIALS\b|dials\./i, 'DIALS'], [/AIMLESS/i, 'Aimless'], [/POINTLESS/i, 'Pointless'],
+  [/XSCALE|XDSCONV|XDS_ASCII|\bXDS\b/i, 'XDS'], [/SCALEPACK|HKL-?2000|HKL-?3000|scalepack2mtz|DENZO/i, 'HKL-2000'], [/phenix|PHENIX/, 'Phenix'], [/CTRUNCATE|TRUNCATE/i, 'ctruncate'], [/Sextant Process/i, 'Sextant Process'], [/fast_dp/i, 'fast_dp'],
+];
+function identifyPrograms(lines) { const found = []; for (const line of lines) for (const [re, name] of DATA_PROGRAMS) if (re.test(line) && !found.includes(name)) found.push(name); return found; }
+function mtzHeaderInfo(u8) {
+  if (String.fromCharCode(u8[0], u8[1], u8[2]) !== 'MTZ') throw new Error('not an MTZ file');
+  const le = u8[8] !== 0x11, dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const hdr = (dv.getInt32(4, le) - 1) * 4;
+  if (hdr <= 0 || hdr >= u8.length) throw new Error('MTZ header offset out of range');
+  const txt = new TextDecoder('latin1').decode(u8.subarray(hdr));
+  const recs = []; for (let i = 0; i + 80 <= txt.length; i += 80) { const r = txt.slice(i, i + 80).replace(/\s+$/, ''); recs.push(r); if (r === 'END') break; }
+  const info = { title: '', history: [], cell: null, sg: '', sgNumber: 0, columns: [], nref: 0, reso: null, wavelength: null, batches: 0, dataset: [] };
+  for (const r of recs) {
+    const k = r.split(/\s+/)[0], rest = r.slice(k.length).trim();
+    if (k === 'TITLE') info.title = rest;
+    else if (k === 'CELL' && !info.cell) info.cell = rest.split(/\s+/).map(Number);
+    else if (k === 'NCOL') { const v = rest.split(/\s+/).map(Number); info.nref = v[1]; info.batches = v[2] || 0; }
+    else if (k === 'SYMINF') { const m = /'([^']*)'/.exec(rest); info.sg = m ? m[1].trim() : ''; info.sgNumber = +rest.split(/\s+/)[3] || 0; }
+    else if (k === 'COLUMN') { const v = rest.split(/\s+/); info.columns.push({ label: v[0], type: v[1] }); }
+    else if (k === 'RESO') { const v = rest.split(/\s+/).map(Number); info.reso = [1 / Math.sqrt(Math.max(v[1], 1e-12)), 1 / Math.sqrt(Math.max(v[0], 1e-12))]; }
+    else if (k === 'DWAVEL') { const w = +rest.split(/\s+/)[1]; if (w > 0 && !info.wavelength) info.wavelength = w; }
+    else if ((k === 'PROJECT' || k === 'CRYSTAL' || k === 'DATASET') && +rest.split(/\s+/)[0] > 0) { const v = rest.replace(/^\d+\s*/, ''); if (v && !/HKL_base/i.test(v) && !info.dataset.includes(v)) info.dataset.push(v); }
+  }
+  const trailer = txt.slice(recs.length * 80);
+  for (let i = 0; i + 80 <= trailer.length; i += 80) { const r = trailer.slice(i, i + 80).trim(); if (!r || /^MTZHIST/.test(r)) continue; if (/^MTZENDOFHEADERS/.test(r)) break; info.history.push(r.replace(/^HIST(ORY)?\s*/, '')); }
+  return info;
+}
+function describeMtz(info, pathHint) {
+  const types = (t) => info.columns.filter((c) => c.type === t).map((c) => c.label);
+  const I = types('J'), F = types('F').filter((l) => !/^(FC|FWT|DELFWT|FOFCWT|2FOFCWT|FC_ALL|FAN|FEM|DANO|FOM)/i.test(l));
+  const free = info.columns.filter((c) => c.type === 'I' && /free/i.test(c.label)).map((c) => c.label);
+  const anom = info.columns.some((c) => /\(\+\)|\(-\)/.test(c.label) || c.type === 'K' || c.type === 'G');
+  const progs = identifyPrograms([info.title].concat(info.history));
+  const program = progs.length ? progs.join(' → ') : pipelineOf(pathHint || '').label;
+  const notes = [];
+  if (!I.length && !F.length) notes.push('no intensity or amplitude column');
+  if (info.batches > 0 || info.columns.some((c) => c.label === 'BATCH' || c.label === 'M/ISYM')) notes.push('unmerged');
+  return { program, dataset: info.dataset.join(' / '), sg: info.sg, sgNumber: info.sgNumber, cell: info.cell, dcut: info.reso ? info.reso[0] : null, dmax: info.reso ? info.reso[1] : null, nref: info.nref,
+    columns: I.length ? I[0] + (I.length > 1 ? ' …' : '') : F.length ? F[0] : '', intensities: I.length > 0, free: free.length > 0, anomalous: anom, wavelength: info.wavelength, notes };
+}
+function parseXdsAscii(text) {
+  const head = {}, rows = []; let itemI = 3, itemS = 4;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith('!')) {
+      for (const m of line.slice(1).matchAll(/([A-Z0-9_'()\/.-]+)=\s*([^=]*?)(?=\s+[A-Z0-9_'()\/.-]+=|\s*$)/g)) if (!(m[1] in head)) head[m[1]] = m[2].trim();
+      const it = /^!ITEM_([A-Z()+-]+)=\s*(\d+)/.exec(line); if (it) { if (it[1] === 'IOBS') itemI = +it[2] - 1; if (it[1] === 'SIGMA(IOBS)') itemS = +it[2] - 1; }
+      continue;
+    }
+    const v = line.trim().split(/\s+/); if (v.length < 5) continue;
+    const h = +v[0], k = +v[1], l = +v[2], I = +v[itemI], s = +v[itemS];
+    if (!isFinite(h) || !isFinite(I) || !(s > 0) || (h === 0 && k === 0 && l === 0)) continue;
+    rows.push([h, k, l, I, s]);
+  }
+  const cell = (head.UNIT_CELL_CONSTANTS || '').split(/\s+/).map(Number).filter((x) => isFinite(x)).slice(0, 6), sgNumber = +(head.SPACE_GROUP_NUMBER || 0);
+  if (cell.length !== 6 || !sgNumber) throw new Error('UNIT_CELL_CONSTANTS or SPACE_GROUP_NUMBER missing from the XDS header');
+  return { format: 'XDS_ASCII', sgNumber, cell, rows, merged: /TRUE/i.test(head.MERGE || ''), friedel: !/FALSE/i.test(head["FRIEDEL'S_LAW"] || 'TRUE'), wavelength: +(head.X_RAY_WAVELENGTH || 0) || null, program: /XSCALE/i.test(text.slice(0, 400)) ? 'XSCALE' : 'XDS' };
+}
+function parseSca(text) {
+  const L = text.split(/\r?\n/); if (L.length < 4) throw new Error('too short for a scalepack file');
+  const cl = L[2].trim().split(/\s+/), cell = cl.slice(0, 6).map(Number), sgName = cl.slice(6).join(' ').toLowerCase();
+  if (cell.length !== 6 || cell.some((x) => !isFinite(x))) throw new Error('no unit cell on line 3 (merged .sca expected)');
+  const rows = []; let anom = false;
+  for (let i = 3; i < L.length; i++) { const v = L[i].trim().split(/\s+/).map(Number); if (v.length < 5 || v.some((x) => !isFinite(x))) continue; const [h, k, l] = v;
+    if (v.length >= 7) { anom = true; if (v[4] > 0) rows.push([h, k, l, v[3], v[4]]); if (v[6] > 0) rows.push([-h, -k, -l, v[5], v[6]]); } else if (v[4] > 0) rows.push([h, k, l, v[3], v[4]]); }
+  return { format: 'scalepack', sgName, sgNumber: 0, cell, rows, merged: true, friedel: !anom, program: 'HKL-2000' };
+}
+function dataResolution(rows, cell) {
+  const [a, b, c, al, be, ga] = cell, r = Math.PI / 180, ca = Math.cos(al * r), cb = Math.cos(be * r), cg = Math.cos(ga * r), sa = Math.sin(al * r), sb = Math.sin(be * r), sg = Math.sin(ga * r);
+  const V = a * b * c * Math.sqrt(1 - ca * ca - cb * cb - cg * cg + 2 * ca * cb * cg);
+  const as = b * c * sa / V, bs = a * c * sb / V, cs = a * b * sg / V, cas = (cb * cg - ca) / (sb * sg), cbs = (ca * cg - cb) / (sa * sg), cgs = (ca * cb - cg) / (sa * sb);
+  let mx = 0, mn = Infinity;
+  for (const [h, k, l] of rows) { const s2 = h * h * as * as + k * k * bs * bs + l * l * cs * cs + 2 * h * k * as * bs * cgs + 2 * h * l * as * cs * cbs + 2 * k * l * bs * cs * cas; if (s2 > mx) mx = s2; if (s2 > 0 && s2 < mn) mn = s2; }
+  return [1 / Math.sqrt(mx), 1 / Math.sqrt(mn)];
+}
+// merge in the asymmetric unit with Sextant MR's symmetry table (the MR frame shares this page's origin) and write an MTZ
+async function hklToMtz(p) {
+  await frame('mr'); const M = frameEl('mr').contentWindow.MR;
+  if (!M) throw new Error('Sextant MR is not ready yet');
+  let entry = p.sgNumber ? M.SG_TABLE.find((e) => e[0] === p.sgNumber) : null;
+  if (!entry && p.sgName) { const key = p.sgName.replace(/\s+/g, '').toLowerCase(); entry = M.SG_TABLE.find((e) => e[1].replace(/\s+/g, '').toLowerCase() === key); }
+  if (!entry) throw new Error(`space group ${p.sgNumber || p.sgName || '?'} is not in Sextant's table of chiral groups`);
+  const [num, sgName, lat, gens] = entry;
+  const mul = (a, b) => { const R = new Array(9).fill(0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let q = 0; q < 3; q++) R[3 * i + j] += a[3 * i + q] * b[3 * q + j]; return R; };
+  const f1 = (v) => { let x = v - Math.floor(v); if (x > 1 - 1e-6) x = 0; return x; };
+  const g2 = gens.map((s) => M.parseSymop(s)), ops = [{ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] }], sk = new Set(['1,0,0,0,1,0,0,0,1|0,0,0']);
+  const okey = (o) => o.R.join(',') + '|' + o.t.map((v) => Math.round(f1(v) * 24) % 24).join(',');
+  for (let grow = true; grow;) { grow = false; for (const a of ops.slice()) for (const b of g2) { const R = mul(b.R, a.R).map(Math.round), t = [0, 1, 2].map((r) => f1(b.R[3 * r] * a.t[0] + b.R[3 * r + 1] * a.t[1] + b.R[3 * r + 2] * a.t[2] + b.t[r])); const o = { R, t }, kk = okey(o); if (!sk.has(kk)) { sk.add(kk); ops.push(o); grow = true; } } }
+  const rots = []; const rk = new Set(); for (const o of ops) { const k = o.R.join(','); if (!rk.has(k)) { rk.add(k); rots.push(o.R); } }
+  const canon = (h, k, l) => { let best = null; for (const R of rots) { const a = [h * R[0] + k * R[3] + l * R[6], h * R[1] + k * R[4] + l * R[7], h * R[2] + k * R[5] + l * R[8]]; for (const s of [1, -1]) { const c = [s * a[0], s * a[1], s * a[2]]; if (!best || c[0] > best[0] || (c[0] === best[0] && (c[1] > best[1] || (c[1] === best[1] && c[2] > best[2])))) best = c; } } return best; };
+  const acc = new Map();
+  for (const [h, k, l, I, s] of p.rows) { const c = canon(h, k, l), kk = c.join(','); const w = 1 / (s * s); let e = acc.get(kk); if (!e) { e = { h: c, sw: 0, swi: 0, n: 0 }; acc.set(kk, e); } e.sw += w; e.swi += w * I; e.n++; }
+  const n = acc.size, H = new Float32Array(n), K = new Float32Array(n), Lc = new Float32Array(n), I = new Float32Array(n), S = new Float32Array(n); let i = 0, multi = 0;
+  for (const e of acc.values()) { H[i] = e.h[0]; K[i] = e.h[1]; Lc[i] = e.h[2]; I[i] = e.swi / e.sw; S[i] = 1 / Math.sqrt(e.sw); multi += e.n; i++; }
+  const cent = { P: [[0, 0, 0]], C: [[0, 0, 0], [0.5, 0.5, 0]], I: [[0, 0, 0], [0.5, 0.5, 0.5]], F: [[0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0]], R: [[0, 0, 0], [2 / 3, 1 / 3, 1 / 3], [1 / 3, 2 / 3, 2 / 3]] }[lat];
+  const fr = (v) => { const x = f1(v); if (x < 1e-6) return ''; const d = [2, 3, 4, 6, 12].find((q) => Math.abs(x * q - Math.round(x * q)) < 1e-6) || 12; return '+' + Math.round(x * d) + '/' + d; };
+  const txt = (o) => [0, 1, 2].map((r) => { let s = ''; ['X', 'Y', 'Z'].forEach((ax, c) => { const v = o.R[3 * r + c]; if (v === 1) s += (s ? '+' : '') + ax; else if (v === -1) s += '-' + ax; }); return s + fr(o.t[r]); }).join(',');
+  const full = []; for (const c of cent) for (const o of ops) full.push(txt({ R: o.R, t: o.t.map((v, q) => f1(v + c[q])) }));
+  const buf = M.writeMTZ({ cell: p.cell, symops: full, spgName: sgName, spgNumber: num, wavelength: p.wavelength || 0, title: `Sextant Beamline Summary: ${p.format} from ${p.program}, merged here`,
+    columns: [{ label: 'H', type: 'H', data: H }, { label: 'K', type: 'H', data: K }, { label: 'L', type: 'H', data: Lc }, { label: 'IMEAN', type: 'J', data: I }, { label: 'SIGIMEAN', type: 'Q', data: S }] });
+  return { bytes: new Uint8Array(buf), nref: n, multiplicity: multi / Math.max(1, n), sgName, sgNumber: num };
+}
+// the "process" step of a processed-data collection: read, identify, convert if needed, keep the MTZ for MR
+async function doImport(c, s) {
+  const cfg = cfgOf(c);
+  s.status = 'working'; c.state = 'working'; s.error = null; render();
+  const t0 = performance.now();
+  stepUi('process', `Reading processed data · <b>${esc(c.folder)}</b> · ${esc(s.key)}`);
+  setNow(`<b>Processed data</b> · ${esc(cfg.name)} (${esc(c.folder)}) · ${esc(s.key)}: identifying the file`, 0.1);
+  xlog(c, 'run', `Reading processed data ${s.key}`);
+  try {
+    const f = await s.files[0].get(); let u8 = new Uint8Array(await f.arrayBuffer()); let name = f.name;
+    if (u8[0] === 0x1f && u8[1] === 0x8b) { u8 = await streamBytes(u8, new DecompressionStream('gzip')); name = name.replace(/\.gz$/i, ''); }
+    let result, bytes = u8, zipName = name;
+    if (/\.zip$/i.test(name)) {
+      const E = await unzip(u8), mtz = E.find((e) => /\.mtz$/i.test(e.name)); if (!mtz) throw new Error('no MTZ inside the zip');
+      const d = describeMtz(mtzHeaderInfo(mtz.data), s.key);
+      result = Object.assign({ external: true, rank: s.rank, file: name, format: 'Sextant Process zip' }, d);
+    } else if (String.fromCharCode(u8[0], u8[1], u8[2]) === 'MTZ') {
+      const d = describeMtz(mtzHeaderInfo(u8), s.key);
+      if (d.notes.includes('unmerged')) throw new Error('unmerged MTZ (batches): load the merged file');
+      if (!d.columns) throw new Error('no intensity or amplitude column');
+      result = Object.assign({ external: true, rank: s.rank, file: name, format: 'MTZ' }, d);
+    } else {
+      const text = new TextDecoder('latin1').decode(u8);
+      const p = /!SPACE_GROUP_NUMBER=/.test(text) ? parseXdsAscii(text) : parseSca(text);
+      if (!p.rows.length) throw new Error('no reflections read');
+      setNow(`<b>Processed data</b> · ${esc(cfg.name)} · converting ${esc(p.format)} (${p.rows.length.toLocaleString('en-US')} observations) to MTZ`, 0.3);
+      const cv = await hklToMtz(p); const [dcut, dmax] = dataResolution(p.rows, p.cell);
+      bytes = cv.bytes; zipName = name.replace(/\.(hkl|sca)$/i, '') + '.mtz';
+      result = { external: true, rank: s.rank, file: name, format: p.format, program: p.program, sg: cv.sgName, sgNumber: cv.sgNumber, cell: p.cell, dcut, dmax, nref: cv.nref, columns: 'IMEAN', intensities: true, free: false, anomalous: false, wavelength: p.wavelength, mult: p.merged ? null : cv.multiplicity, notes: p.merged ? [] : ['merged here (1/σ² weights, no outlier rejection)'] };
+    }
+    await BLOB.put(`${c.id}|${s.key}|process`, bytes); BLOB.drop(`${c.id}|${s.key}|process`);
+    s.proc = { result, external: true }; s.zipName = zipName; s.status = 'done'; s.t.process = (performance.now() - t0) / 1000;
+    if (result.wavelength) s.images = { wavelength: result.wavelength };
+    xlog(c, 'good', `${s.key}: ${result.program} · ${result.sg} · ${fx(result.dcut)} Å · ${result.nref ? result.nref.toLocaleString('en-US') + ' reflections' : ''}${result.free ? ' · FreeR flags kept' : ' · no FreeR flags (assigned later)'}${result.notes && result.notes.length ? ' · ' + result.notes.join('; ') : ''}`);
+  } catch (e) {
+    s.status = 'failed'; s.error = e.message || String(e); s.t.process = (performance.now() - t0) / 1000;
+    xlog(c, 'bad', `${s.key}: ${s.error}`);
+  }
+  c.state = 'collecting'; refreshCrystalState(c);
+  if (c.state !== 'collecting' && c.state !== 'queued') c.state = [...c.sweeps.values()].some((x) => x.status === 'done') ? 'processed' : 'failed';
+  c.needsRedo = true;
+}
+
+// ================================================================ Load example: a simulated beamline shift
+/* "Load example" plays a whole shift in about three minutes without any data: two Unipucks, crystals that start
+ * collecting one after another, finish, are "processed", solved and refined. Every number is made up (seeded, so the
+ * demo is the same every time) and labelled as such; no program runs. It exists to show how the page behaves during
+ * a real collection: pucks filling in, the queue, the table, the report. */
+const SIM = { on: false, timer: null, t0: 0, script: [], i: 0, speed: 1 };
+function simRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const SIM_SG = [['P 21 21 21', [52.3, 78.9, 95.1, 90, 90, 90], 0.55], ['C 1 2 1', [114.2, 53.7, 44.9, 90, 101.4, 90], 0.3], ['P 1 21 1', [45.3, 58.6, 61.2, 90, 97.9, 90], 0.15]];
+function simPlan() {
+  const R = simRng(20261094), plan = [];
+  const pucks = [['CPS4584-1', 14, 'Mpro'], ['CPS4584-2', 8, 'NSP15']];
+  let t = 0;
+  for (const [puck, n, sample] of pucks) {
+    const pos = Array.from({ length: 16 }, (_, i) => i + 1).sort(() => R() - 0.5).slice(0, n).sort((a, b) => a - b);
+    for (const p of pos) {
+      const fate = R();
+      const sgPick = (() => { const x = R(); let acc = 0; for (const g of SIM_SG) { acc += g[2]; if (x < acc) return g; } return SIM_SG[0]; })();
+      const dcut = +(1.45 + 1.9 * Math.pow(R(), 1.4)).toFixed(2);
+      plan.push({ puck, pos, folder: `${puck}-${String(p).padStart(2, '0')}`, sample, at: t, collect: 6 + 4 * R(), sweeps: R() < 0.3 ? 2 : 1,
+        fate: fate < 0.07 ? 'aborted' : fate < 0.14 ? 'failed' : fate < 0.22 ? 'nomr' : 'ok', sg: sgPick[0], cell: sgPick[1].map((v, i) => +(v * (i < 3 ? 1 + 0.01 * (R() - 0.5) : 1)).toFixed(2)), dcut, R: [R(), R(), R(), R(), R(), R(), R(), R()] });
+      t += 5 + 3 * R();
+    }
+  }
+  return plan;
+}
+function simMeta(it, k) { const start = SIM.t0 + 1000 * (it.at + 8 * k); return { stop: true, exit: it.fate === 'aborted' && k === 0 ? 'abort' : 'success', beamline: 'MANACA', proposal: '20261094', start, end: start + 7000, flux: 1.9e12, temperature: 100 }; }
+function simImages(it, k) { return { nframes: it.fate === 'aborted' && k === 0 ? 212 : 1800 + 600 * k, dphi: 0.1, wavelength: 0.9763, distance: 160 + 40 * k, detector: 'PILATUS3 2M', beamline: 'MANACA' }; }
+function loadExample() {
+  stopExample();
+  X.clear(); cfgBump(); OPEN.clear();
+  SRC.kind = 'example'; SRC.root = null; SRC.files = null; SRC.name = 'Example shift (simulated)'; SRC.mode = 'images'; SRC.scans = 1; SRC.lastScan = Date.now(); SRC.error = null;
+  $('srcModeImages').setAttribute('aria-pressed', 'true'); $('srcModeProc').setAttribute('aria-pressed', 'false');
+  // a samples sheet that matches the two pucks, with placeholder files so MR and the ligand search are "run"
+  SMP.rows = [
+    { key: 'CPS4584-1', name: 'Mpro', seq: '', pdb: '7K0F.pdb', smiles: 'O=C(Nc1cccc(Cl)c1)N1CCN(c2ccccn2)CC1', cif: 'Z1234.cif', model: { name: '7K0F.pdb', data: new Uint8Array(0) }, dict: { name: 'Z1234.cif', data: new Uint8Array(0) } },
+    { key: 'CPS4584-2', name: 'NSP15', seq: '', pdb: '6VWW.pdb', smiles: '', cif: '', model: { name: '6VWW.pdb', data: new Uint8Array(0) }, dict: null },
+  ];
+  SMP.files = new Map([['7k0f.pdb', SMP.rows[0].model], ['z1234.cif', SMP.rows[0].dict], ['6vww.pdb', SMP.rows[1].model]]); SMP.name = 'example_samples.csv (simulated)'; SMP.warnings = [];
+  cfgBump();
+  SIM.on = true; SIM.t0 = Date.now(); SIM.script = simPlan(); SIM.i = 0;
+  render(); renderSource(); renderSamples();
+  toast('Example shift: crystals will start collecting one after another; every number is simulated.');
+  Q.running = true; Q.pause = false; $('pauseBtn').textContent = 'Pause after this step'; setRunUi();
+  SIM.timer = setInterval(simTick, 1000); simTick();
+}
+function stopExample() { SIM.on = false; clearInterval(SIM.timer); SIM.timer = null; }
+function simTick() {
+  if (!SIM.on) return;
+  const el = (Date.now() - SIM.t0) / 1000;
+  let changed = false;
+  for (const it of SIM.script) {
+    if (it.at > el) break;
+    let c = X.get(it.folder);
+    if (!c) { c = newCrystal(it.folder, it.folder, 'example/' + it.folder); c.sim = it; X.set(it.folder, c); cfgBump(); xlog(c, 'run', 'Crystal folder found'); changed = true; }
+    for (let k = 0; k < it.sweeps; k++) {
+      const key = `sweep${k + 1}`, appear = it.at + 8 * k; if (appear > el) continue;
+      let s = c.sweeps.get(key);
+      if (!s) { s = { key, label: String(k + 1), kind: 'sim', status: 'collecting', sig: '', sigSince: 0, meta: simMeta(it, k), proc: null, error: null, files: [], t: {}, images: null }; c.sweeps.set(key, s); xlog(c, 'run', `Collection ${s.label} found`); changed = true; }
+      if (s.status === 'collecting' && el > appear + it.collect) { s.status = it.fate === 'aborted' && k === 0 ? 'aborted' : 'ready'; if (s.status === 'aborted' && $('optAborted').checked) s.status = 'ready'; xlog(c, s.status === 'ready' ? 'good' : 'warn', `Collection ${s.label}: ${s.status === 'ready' ? 'finished' : 'aborted (abort)'}`); changed = true; }
+    }
+    if (changed) refreshCrystalState(c);
+  }
+  if (changed) { render(); kick(); }
+  const last = SIM.script[SIM.script.length - 1];
+  if (el > last.at + last.collect + 8 * last.sweeps + 30) stopExample();
+}
+async function simProcess(c, s) {
+  const it = c.sim, cfg = cfgOf(c), k = +s.label - 1, r = it.R;
+  s.status = 'working'; c.state = 'working'; s.error = null; render();
+  const t0 = performance.now();
+  stepUi('process', `Processing <b>${esc(c.folder)}</b> · collection ${esc(s.label)} (simulated)`);
+  s.images = simImages(it, k);
+  const phases = ['reading the images', 'spots and indexing', 'integration', 'symmetry and scaling'];
+  for (let i = 0; i < phases.length; i++) { setNow(`<b>Process</b> · ${esc(cfg.name)} (${esc(c.folder)}) · collection ${esc(s.label)}: ${phases[i]} <span class="sub">(simulated)</span>`, 0.1 + 0.2 * i); await sleep(500 + 300 * r[i % 8]); }
+  if (it.fate === 'failed' && k === 0) {
+    s.status = 'failed'; s.error = 'Indexing failed: 14% of the spots indexed (split crystal?)'; s.t.process = (performance.now() - t0) / 1000;
+    xlog(c, 'bad', `Collection ${s.label}: ${s.error}`);
+  } else {
+    const dcut = +(it.dcut + (k ? 0.15 : 0)).toFixed(2), compl = +(96 + 3.5 * r[1] - (k ? 6 : 0)).toFixed(1), cchalf = +(0.998 - 0.004 * r[2]).toFixed(3);
+    const res = { dcut, dmax: 45.2, sg: it.sg, cell: it.cell, compl, outerCompl: +(compl - 5 - 10 * r[3]).toFixed(1), cchalf, outerCC: +(0.35 + 0.4 * r[4]).toFixed(3), isig: +(12 + 10 * r[5]).toFixed(1), outerIsig: +(1.1 + 1.2 * r[6]).toFixed(1), mult: +(3.4 + 4 * r[7]).toFixed(1), rmeas: +(0.06 + 0.08 * r[0]).toFixed(3), wilsonB: +(12 + 25 * Math.pow(dcut / 3, 2)).toFixed(1), osc: 0.1, criterion: 'cchalf', path: [] };
+    if (r[2] < 0.12) res.path.push({ level: 'warn', title: 'Ice ring at 3.67 Å', detail: 'Intensity excess in the 3.70–3.64 Å shell; 1.2% of the reflections were excluded.' });
+    if (r[3] < 0.08) res.path.push({ level: 'warn', title: 'Possible twinning', detail: 'L-test ⟨|L|⟩ = 0.43 (untwinned 0.5, perfect twin 0.375).' });
+    s.proc = { result: res, index: { chosen: { sym: it.sg.split(' ')[0] === 'P' && it.sg.includes('21 21') ? 'oP' : it.sg.startsWith('C') ? 'mC' : 'mP', prob: 0.97 }, best: { sym: 'oP' }, indexedFrac: 0.91, nSpots: 48213 }, sym: { chosen: { name: it.sg, number: 19, p: 0.98 }, best: { name: it.sg }, list: [] } };
+    s.zipName = `${cfg.file}_${s.label}_process.zip`; s.status = 'done'; s.t.process = (performance.now() - t0) / 1000;
+    xlog(c, evalProcess(res), `Collection ${s.label}: ${fx(res.dcut)} Å, ${res.sg}, ${fx(res.compl, 1)}% complete, CC½ ${fx(res.cchalf, 3)} (simulated)`);
+  }
+  c.state = 'collecting'; refreshCrystalState(c);
+  if (c.state !== 'collecting' && c.state !== 'queued') c.state = [...c.sweeps.values()].some((x) => x.status === 'done') ? 'processed' : 'failed';
+  c.needsRedo = true;
+}
+async function simSolve(c) {
+  const it = c.sim, cfg = cfgOf(c), r = it.R; c.needsRedo = false; c.error = null; c.cfgSig = cfgSig(c);
+  const best = chooseSweep(c); c.best = best; c.mr = null; c.refine = null; c.lig = null;
+  if (best) xlog(c, 'good', `Collection ${best.label} carried on (${[...c.sweeps.values()].filter((s) => s.proc).length > 1 ? 'most complete, then best resolution' : 'the only one processed'})`);
+  try {
+    if (!best) throw new Error('No collection could be processed.');
+    const dcut = best.proc.result.dcut;
+    c.state = 'mr'; render(); const t0 = performance.now();
+    stepUi('mr', `Molecular replacement · <b>${esc(cfg.name)}</b> (${esc(c.folder)}) with ${esc(cfg.model.name)} (simulated)`);
+    setNow(`<b>MR</b> · ${esc(cfg.name)} (${esc(c.folder)}) · ${esc(cfg.model.name)} · rotation and translation search <span class="sub">(simulated)</span>`, 0.55);
+    await sleep(1200 + 800 * r[4]);
+    const ok = it.fate !== 'nomr', tfz = ok ? +(9 + 14 * r[5]).toFixed(1) : +(3.1 + 1.5 * r[5]).toFixed(1), copies = cfg.name === 'Mpro' ? 2 : 1;
+    const sols = Array.from({ length: copies }, (_, i) => ({ label: `copy ${i + 1}`, tfz: ok ? +(tfz - 2 * i).toFixed(1) : tfz, level: ok ? 2 : 0 }));
+    c.mr = { spgName: it.sg, solutions: sols, ccFinal: ok ? +(0.42 + 0.3 * r[6]).toFixed(3) : +(0.12 + 0.08 * r[6]).toFixed(3), sgTests: [{ name: it.sg, cc: ok ? 0.55 : 0.14 }, { name: it.sg.replace('21 21 21', '21 21 2').replace('1 21 1', '1 2 1'), cc: ok ? 0.21 : 0.13 }], ident: { identity: 1, coverageTarget: 0.97 }, phased: ok ? { rwork: +(0.33 + 0.08 * r[7]).toFixed(3), rfree: +(0.37 + 0.08 * r[7]).toFixed(3) } : null, backend: 'simulated' };
+    c.t = c.t || {}; c.t.mr = (performance.now() - t0) / 1000;
+    const st = evalMR(c.mr);
+    xlog(c, st, `MR: ${copies} cop${copies > 1 ? 'ies' : 'y'}, TFZ ${fx(tfz, 1)}, CC ${fx(c.mr.ccFinal, 3)} (simulated)`);
+    if (st === 'bad') throw new Error('MR did not find a convincing solution; refinement skipped.');
+    c.state = 'refine'; render(); const t1 = performance.now();
+    stepUi('refine', `Refinement · <b>${esc(cfg.name)}</b> (${esc(c.folder)}) (simulated)`);
+    setNow(`<b>Refine</b> · ${esc(cfg.name)} (${esc(c.folder)}) · refinement, waters, validation <span class="sub">(simulated)</span>`, 0.75);
+    await sleep(1500 + 1000 * r[0]);
+    const exp = expectedRfree(dcut), rfree = +(exp - 0.03 + 0.05 * r[1]).toFixed(3);
+    c.refine = { rwork: +(rfree - 0.035 - 0.01 * r[2]).toFixed(3), rfree, dmin: dcut, bond: +(0.008 + 0.004 * r[3]).toFixed(3), angle: +(1.1 + 0.4 * r[3]).toFixed(2), rama: { n: cfg.name === 'Mpro' ? 604 : 346, outlier: r[4] < 0.8 ? 0 : 2, favored: 0.97 }, waters: Math.round(120 + 200 * r[5] * (2.4 / Math.max(dcut, 1.4))), backend: 'simulated' };
+    xlog(c, evalRefine(c.refine), `Refine: R ${pct(c.refine.rwork)} / R-free ${pct(c.refine.rfree)} at ${fx(dcut)} Å (simulated)`);
+    if (cfg.dict) {
+      setNow(`<b>Refine</b> · ${esc(cfg.name)} · searching the map for Z1234 <span class="sub">(simulated)</span>`, 0.88); await sleep(900 + 500 * r[6]);
+      const hit = r[7] < 0.45 && dcut < 2.6, score = hit ? +(62 + 30 * r[6]).toFixed(0) : +(28 + 25 * r[6]).toFixed(0);
+      c.lig = { codes: ['Z1234'], placed: hit ? [{ code: 'Z1234', chain: 'A', score, rscc: +(0.78 + 0.15 * r[1]).toFixed(2), occupancy: +(0.6 + 0.35 * r[2]).toFixed(2) }] : [], candidates: hit ? [] : [{ score, verdict: 'weak density' }], smiles: cfg.smiles };
+      if (hit) { c.refine = Object.assign({}, c.refine, { rfree: +(rfree - 0.004).toFixed(3), rwork: +(c.refine.rwork - 0.004).toFixed(3), withLigand: true }); xlog(c, 'good', `Ligand: Z1234 in chain A (score ${score}, RSCC ${c.lig.placed[0].rscc}); refined again with the ligand (simulated)`); }
+      else xlog(c, 'warn', `Ligand: no pose of Z1234 scored ${$('optLigScore').value} or more (best ${score}, weak density) (simulated)`);
+    }
+    c.t.refine = (performance.now() - t1) / 1000;
+    c.state = 'done';
+  } catch (e) { c.error = e.message || String(e); c.state = c.best ? 'done' : 'failed'; c.needsRedo = false; xlog(c, 'bad', c.error); }
+  stepUi('process', 'The crystal being processed appears here.'); Q.step = ''; setRunUi();
+  await saveCrystal(c);
+}
+$('srcExample').addEventListener('click', () => { if (Q.running && !SIM.on) { toast('Pause the queue first.'); return; } loadExample(); });
+
+// ---------------------------------------------------------------- one zip per crystal
+function crystalSummary(c) {
+  const cfg = cfgOf(c);
+  return {
+    format: 'sextant-beamline-crystal', version: VERSION, programs: Object.assign({}, VERS), folder: c.folder, path: c.dir, puck: c.puck, position: c.pos,
+    sample: cfg.name, sequence: cfg.seq ? cfg.seq.replace(/^>.*\n/, '') : null, model: cfg.model ? cfg.model.name : null, ligandCif: cfg.dict ? cfg.dict.name : null, smiles: cfg.smiles || null,
+    collections: [...c.sweeps.values()].map((s) => ({ label: s.label, status: s.status, used: c.best === s, images: s.images, metadata: s.meta, seconds: s.t.process, error: s.error, result: s.proc && s.proc.result, index: s.proc && s.proc.index, symmetry: s.proc && s.proc.sym && { chosen: s.proc.sym.chosen, best: s.proc.sym.best } })),
+    mr: c.mr ? { spaceGroup: c.mr.spgName, spaceGroupChangedFrom: c.mr.sg ? c.mr.sg.from : null, ccFinal: c.mr.ccFinal, copies: c.mr.solutions, sgTests: c.mr.sgTests, phased: c.mr.phased, identity: c.mr.ident, seconds: c.t.mr } : null,
+    refine: c.refine ? Object.assign({ seconds: c.t.refine }, c.refine) : null, ligand: c.lig, error: c.error, log: c.log,
+  };
+}
+async function buildCrystalZip(c) {
+  const cfg = cfgOf(c), base = cfg.file, E = [];
+  for (const s of c.sweeps.values()) { const b = s.status === 'done' ? await BLOB.get(`${c.id}|${s.key}|process`) : null; if (!b) continue;
+    if (s.kind === 'processed') { E.push({ name: `${base}/data/${s.zipName || s.key.split('/').pop()}`, data: b }); continue; }
+    for (const e of await zipEntries(b)) E.push({ name: `${base}/process_${clean(s.label)}/${e.name}`, data: e.data }); }
+  const mz = c.mr ? await BLOB.get(`${c.id}|mr`) : null; if (mz) for (const e of await zipEntries(mz)) E.push({ name: `${base}/mr/${e.name}`, data: e.data });
+  const rz = c.refine ? await BLOB.get(`${c.id}|refine`) : null; if (rz) for (const e of await zipEntries(rz)) E.push({ name: `${base}/refine/${e.name}`, data: e.data });
+  if (cfg.dict) E.push({ name: `${base}/input/${cfg.dict.name}`, data: cfg.dict.data });
+  const sm = crystalSummary(c);
+  E.push({ name: `${base}/${base}_summary.json`, data: JSON.stringify(sm, null, 1) + '\n' });
+  E.push({ name: `${base}/${base}_summary.txt`, data: crystalText(c) });
+  return { name: `${base}.zip`, bytes: await zip(E) };
+}
+function crystalText(c) {
+  const cfg = cfgOf(c), L = [];
+  L.push(`Sextant Beamline Summary ${VERSION} · ${new Date().toISOString()}`, `Crystal ${c.folder}${c.puck ? ` (puck ${c.puck}, position ${c.pos})` : ''} · sample ${cfg.name}`, '');
+  for (const s of c.sweeps.values()) { const r = s.proc && s.proc.result; L.push(`Collection ${s.label}${c.best === s ? ' (used)' : ''}: ${s.status}${s.images ? ` · ${s.images.nframes} images × ${fx(s.images.dphi, 2)}°` : ''}${r ? ` · ${r.sg} · ${fx(r.dcut)} Å · ${fx(r.compl, 1)}% · CC½ ${fx(r.cchalf, 3)} · I/σ ${fx(r.isig, 1)} · mult ${fx(r.mult, 1)}` : ''}${s.error ? ' · ' + s.error : ''}`); }
+  if (c.mr) L.push(`MR: ${c.mr.spgName} · CC ${fx(c.mr.ccFinal, 3)} · ${c.mr.solutions.map((x) => `TFZ ${fx(x.tfz, 1)} (${x.label})`).join(', ')}`);
+  if (c.refine) L.push(`Refine: R ${pct(c.refine.rwork)} / R-free ${pct(c.refine.rfree)} at ${fx(c.refine.dmin)} Å`);
+  if (c.lig) L.push(`Ligand ${c.lig.codes.join(', ')}: ${c.lig.placed.length ? c.lig.placed.map((p) => `${p.code} chain ${p.chain}, score ${fx(p.score, 0)}, RSCC ${fx(p.rscc)}`).join('; ') : 'not placed'}`);
+  if (c.error) L.push('Stopped: ' + c.error);
+  L.push('', 'Log:'); for (const l of c.log) L.push(`${l.t.slice(11, 19)} [${l.level}] ${l.text}`);
+  return L.join('\n') + '\n';
+}
+async function saveCrystal(c) {
+  let z;
+  try { z = await buildCrystalZip(c); } catch (e) { c.saved = { where: 'none', error: 'zip: ' + e.message }; render(); return; }
+  await BLOB.put(`${c.id}|final`, z.bytes); BLOB.drop(`${c.id}|final`);
+  c.zipReady = true; c.zipName = z.name; c.zipSize = z.bytes.length;
+  await BLOB.del(`${c.id}|mr`); await BLOB.del(`${c.id}|refine`); // inside the final zip now; the Process zips stay for a later re-run
+  c.saved = { where: 'browser', at: Date.now() };
+  try {
+    if (OUT.mode === 'folder' && OUT.dir) { await writeOut(z.name, z.bytes); c.saved = { where: 'folder', at: Date.now() }; await writeSessionFiles(); }
+    else if (OUT.mode === 'drive' && OUT.drive) { const u = await driveUpload(z.name, z.bytes, 'application/zip'); c.saved = { where: 'drive', at: Date.now(), link: u.link }; }
+  } catch (e) { c.saved = { where: 'browser', at: Date.now(), error: (OUT.mode === 'drive' ? mcpWhy(e) : e.message) + ' Kept in this browser.' }; xlog(c, 'warn', 'Saving: ' + c.saved.error); }
+  render(); persist();
+}
+async function downloadCrystal(c) {
+  const b = await BLOB.get(`${c.id}|final`); if (!b) { toast('This zip is no longer in the browser.'); return; }
+  const dl = await SHARED_CLAUDE.use('downloads'); if (!dl) { toast('Downloads are not available in this view.'); return; }
+  try { await dl.save({ filename: c.zipName, data: b }); } catch (e) { if (!(e && e.code === 'declined')) toast('Download failed.'); }
+}
+$('dlAllBtn').addEventListener('click', async () => {
+  const C = [...X.values()].filter((c) => c.zipReady);
+  if (!C.length) return;
+  toast('Packing ' + C.length + ' zips…');
+  const E = []; for (const c of C) { const b = await BLOB.get(`${c.id}|final`); if (b) E.push({ name: c.zipName, data: b }); }
+  E.push({ name: reportName('json'), data: JSON.stringify(sessionRecord(), null, 1) });
+  E.push({ name: reportName('html'), data: reportHtml() });
+  const all = await zip(E);
+  const dl = await SHARED_CLAUDE.use('downloads'); if (!dl) { toast('Downloads are not available in this view.'); return; }
+  try { await dl.save({ filename: reportName('zip'), data: all }); } catch (e) { if (!(e && e.code === 'declined')) toast('Download failed: ' + ((e && e.code) || '')); }
+});
+
+// ---------------------------------------------------------------- session record, resume
+function shiftInfo() {
+  const M = []; for (const c of X.values()) for (const s of c.sweeps.values()) if (s.meta && (s.meta.start || s.meta.beamline)) M.push(s.meta);
+  const beam = M.find((m) => m.beamline), prop = M.find((m) => m.proposal);
+  const starts = M.map((m) => m.start).filter(Boolean), ends = M.map((m) => m.end || m.start).filter(Boolean);
+  const I = []; for (const c of X.values()) for (const s of c.sweeps.values()) if (s.images) I.push(s.images);
+  const wl = [...new Set(I.map((i) => fx(i.wavelength, 4)))].filter((v) => v !== '—');
+  const det = [...new Set(I.map((i) => i.detector).filter(Boolean))];
+  const T = M.map((m) => m.temperature).filter(Boolean);
+  return { beamline: beam ? beam.beamline : (I.find((i) => i.beamline) || {}).beamline || null, proposal: prop ? prop.proposal : null, first: starts.length ? Math.min(...starts) : null, last: ends.length ? Math.max(...ends) : null, wavelengths: wl, detectors: det, temperature: T.length ? T[0] : null };
+}
+function reportName(ext) { const s = shiftInfo(); const d = s.first ? new Date(s.first).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10); return `beamline_${clean(s.beamline || 'summary')}_${clean(s.proposal || SRC.name || '')}_${d}.${ext}`.replace(/__+/g, '_'); }
+function sessionRecord() {
+  return { format: 'sextant-beamline-session', version: VERSION, programs: Object.assign({}, VERS), savedAt: new Date().toISOString(), folder: SRC.name, input: SRC.kind === 'example' ? 'example (simulated results)' : SRC.mode === 'processed' ? 'processed data (Process skipped)' : 'diffraction images', shift: shiftInfo(), samples: SMP.name || null,
+    crystals: [...X.values()].sort(byPos).map((c) => Object.assign(crystalSummary(c), { state: c.state, zip: c.zipName || null, saved: c.saved })) };
+}
+async function writeSessionFiles() {
+  if (!(OUT.mode === 'folder' && OUT.dir)) return;
+  try { await writeOut('beamline_summary.json', JSON.stringify(sessionRecord(), null, 1)); await writeOut(reportName('html'), reportHtml()); } catch (e) { /* next time */ }
+}
+let persistT = null;
+function persist() { if (SRC.kind === 'example') return; clearTimeout(persistT); persistT = setTimeout(async () => { try { await BLOB.put('session|' + SRC.name, JSON.stringify(serialState())); BLOB.drop('session|' + SRC.name); } catch (e) { /* best effort */ } }, 800); }
+function serialState() {
+  return [...X.values()].map((c) => ({ id: c.id, folder: c.folder, dir: c.dir, state: c.state, error: c.error, log: c.log, t: c.t, mr: c.mr, refine: c.refine, lig: c.lig, saved: c.saved, zipReady: c.zipReady, zipName: c.zipName, zipSize: c.zipSize, mrZipName: c.mrZipName, refZipName: c.refZipName, cfgSig: c.cfgSig, best: c.best ? c.best.key : null,
+    sweeps: [...c.sweeps.values()].map((s) => ({ key: s.key, label: s.label, kind: s.kind, status: s.status, meta: s.meta, proc: s.proc, images: s.images, error: s.error, zipName: s.zipName, t: s.t, rank: s.rank, file: s.file })) }));
+}
+async function restoreState() {
+  try {
+    const txt = await BLOB.get('session|' + SRC.name); if (!txt) return;
+    const arr = JSON.parse(txt); let n = 0;
+    for (const o of arr) {
+      if (X.has(o.id)) continue;
+      const c = newCrystal(o.id, o.folder, o.dir); Object.assign(c, { state: o.state === 'working' || o.state === 'mr' || o.state === 'refine' ? 'processed' : o.state, error: o.error, log: o.log || [], t: o.t || {}, mr: o.mr, refine: o.refine, lig: o.lig, saved: o.saved, zipReady: o.zipReady, zipName: o.zipName, zipSize: o.zipSize, mrZipName: o.mrZipName, refZipName: o.refZipName, cfgSig: o.cfgSig });
+      for (const s of o.sweeps || []) c.sweeps.set(s.key, Object.assign({ files: [], sig: '', sigSince: 0, t: {} }, s, { status: s.status === 'working' ? 'ready' : s.status }));
+      c.best = o.best ? c.sweeps.get(o.best) || null : null;
+      if (c.state === 'processed') c.needsRedo = true;
+      X.set(c.id, c); n++;
+    }
+    if (n) { cfgBump(); toast(`${n} crystal${n === 1 ? '' : 's'} restored from the last session in this browser`); }
+  } catch (e) { /* start fresh */ }
+}
+
+// ================================================================ rendering
+function byPos(a, b) { const pa = a.puck || '~', pb = b.puck || '~'; if (pa !== pb) return pa.localeCompare(pb, 'en', { numeric: true }); return (a.pos || 99) - (b.pos || 99) || a.folder.localeCompare(b.folder, 'en', { numeric: true }); }
+function crystalStatus(c) {
+  if (Q.busy && Q.busy.c === c) return 'working';
+  if (c.state === 'collecting') return 'collecting';
+  if (c.state === 'queued' || c.state === 'processed') return 'queued';
+  if (c.state === 'failed') return 'failed';
+  if (c.state === 'skipped') return 'skipped';
+  return 'done';
+}
+function renderAll() {
+  const C = [...X.values()];
+  // head facts
+  const sh = shiftInfo();
+  $('pageTitle').textContent = SRC.kind === 'example' ? 'Example shift · MANACÁ (simulated)' : sh.beamline ? `${sh.beamline === 'MANACA' ? 'MANACÁ' : sh.beamline} shift${sh.proposal ? ' · proposal ' + sh.proposal : ''}` : SRC.name ? 'Beamline shift · ' + SRC.name : 'Beamline shift';
+  $('facts').innerHTML = [
+    sh.first && ['Collected', `${fmtTime(sh.first)} – ${fmtTime(sh.last)}`],
+    sh.detectors.length && ['Detector', sh.detectors.join(', ')],
+    sh.wavelengths.length && ['λ', sh.wavelengths.join(', ') + ' Å'],
+    sh.temperature && ['T', fx(sh.temperature, 0) + ' K'],
+  ].filter(Boolean).map(([k, v]) => `<span class="fact">${esc(k)} <b>${esc(v)}</b></span>`).join('');
+  renderKpis(C); renderPucks(C); renderCharts(C); renderBest(C); renderTable(C); renderSamples(); renderSource();
+  $('reportBtn').disabled = !C.some((c) => c.best || c.sweeps.size); $('csvBtn').disabled = !C.length;
+  $('dlAllBtn').hidden = !C.some((c) => c.zipReady) || (OUT.mode === 'folder' && OUT.dir) ;
+  $('startBtn').disabled = !C.length;
+}
+function renderKpis(C) {
+  const nS = C.reduce((a, c) => a + c.sweeps.size, 0), nP = C.reduce((a, c) => a + [...c.sweeps.values()].filter((s) => s.status === 'done').length, 0);
+  const R = C.map((c) => ({ c, d: resOf(c) })).filter((x) => x.d != null).sort((a, b) => a.d - b.d);
+  const med = R.length ? R[Math.floor((R.length - 1) / 2)].d : null;
+  const solved = C.filter((c) => c.mr && evalMR(c.mr) !== 'bad').length, withModel = C.filter((c) => cfgOf(c).model).length;
+  const lig = C.reduce((a, c) => a + (c.lig ? c.lig.placed.length : 0), 0), withLig = C.filter((c) => cfgOf(c).dict).length;
+  const pucks = new Set(C.map((c) => c.puck).filter(Boolean)).size;
+  const K = [
+    ['Crystals', C.length, `${pucks} puck${pucks === 1 ? '' : 's'} · ${C.filter((c) => crystalStatus(c) === 'collecting').length} collecting`],
+    ['Collections', nS, `${nP} processed · ${C.reduce((a, c) => a + [...c.sweeps.values()].filter((s) => s.status === 'failed').length, 0)} failed`],
+    ['Best resolution', R.length ? fx(R[0].d) : '—', R.length ? (cfgOf(R[0].c).name !== clean(R[0].c.folder) ? `${cfgOf(R[0].c).name} · ${R[0].c.folder}` : R[0].c.folder) : 'after processing', 'Å'],
+    ['Median resolution', med != null ? fx(med) : '—', R.length ? `of ${R.length} processed crystal${R.length === 1 ? '' : 's'}` : '—', 'Å'],
+    ['Solved by MR', solved, withModel ? `of ${withModel} with a model` : 'add models in the samples zip'],
+    ['Ligands placed', lig, withLig ? `in ${C.filter((c) => c.lig && c.lig.placed.length).length} of ${withLig} crystals with a CIF` : 'add ligand CIFs to search'],
+  ];
+  $('kpis').innerHTML = K.map(([k, v, w, u]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${esc(v)}${u && v !== '—' ? `<small>${u}</small>` : ''}</div><div class="w">${esc(w)}</div></div>`).join('');
+  $('glanceSub').textContent = C.length ? `Updated ${new Date().toLocaleTimeString()}` : 'Fills in as crystals are found and processed.';
+}
+const UNI = (() => { // Unipuck: positions 1–5 on the inner ring, 6–16 on the outer ring, clockwise from the key
+  const P = []; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (2 * Math.PI * i) / 5; P.push([60 + 20 * Math.cos(a), 60 + 20 * Math.sin(a)]); }
+  for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (2 * Math.PI * (i + 0.5)) / 11; P.push([60 + 43 * Math.cos(a), 60 + 43 * Math.sin(a)]); }
+  return P;
+})();
+function posClass(c) {
+  const st = crystalStatus(c);
+  if (st !== 'done') return st;
+  const d = resOf(c); if (d == null) return c.state === 'skipped' ? 'skipped' : 'failed';
+  return rampOf(d) + (c.mr && evalMR(c.mr) !== 'bad' ? ' solved' : '');
+}
+function crystalTip(c) {
+  const cfg = cfgOf(c), d = resOf(c), sg = sgOf(c);
+  return `${c.folder} · ${cfg.name}\n${crystalStatus(c)}${d != null ? ` · ${fx(d)} Å` : ''}${sg ? ' · ' + sg : ''}${c.refine ? ` · R-free ${pct(c.refine.rfree)}` : ''}${c.lig && c.lig.placed.length ? ' · ligand placed' : ''}`;
+}
+function renderPucks(C) {
+  const byP = new Map(); for (const c of C) { const k = c.puck || 'Other folders'; if (!byP.has(k)) byP.set(k, []); byP.get(k).push(c); }
+  if (!byP.size) { $('pucks').innerHTML = '<div class="empty-state" style="grid-column:1/-1">Pucks appear here when the data folder is read.</div>'; }
+  else $('pucks').innerHTML = [...byP.entries()].sort((a, b) => (a[0] === 'Other folders') - (b[0] === 'Other folders') || a[0].localeCompare(b[0], 'en', { numeric: true })).map(([p, cs]) => {
+    if (p === 'Other folders') return `<div class="puck"><div class="pn">${esc(p)}</div><div class="pc">${cs.map((c) => `<button class="mini-btn" type="button" data-goto="${esc(c.id)}">${esc(c.folder)}</button>`).join(' ')}</div></div>`;
+    const at = new Map(cs.map((c) => [c.pos, c]));
+    const dots = UNI.map(([x, y], i) => { const n = i + 1, c = at.get(n);
+      if (!c) return `<g class="pos empty" aria-hidden="true"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.6"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${n}</text></g>`;
+      const cl = posClass(c);
+      return `<g class="pos ${cl}" tabindex="0" role="button" data-goto="${esc(c.id)}" aria-label="${esc(crystalTip(c))}"><title>${esc(crystalTip(c))}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.6"/>${cl.includes('solved') ? `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9.6"/>` : ''}<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${n}</text></g>`; }).join('');
+    const nd = cs.filter((c) => resOf(c) != null).length;
+    return `<div class="puck"><svg viewBox="0 0 120 120" role="img" aria-label="Puck ${esc(p)}"><circle class="rim" cx="60" cy="60" r="57"/><rect class="notch" x="56" y="1" width="8" height="5" rx="1.5"/>${dots}</svg><div class="pn">${esc(p)}</div><div class="pc">${cs.length} crystal${cs.length === 1 ? '' : 's'} · ${nd} processed</div></div>`;
+  }).join('');
+  $('pucks').querySelectorAll('[data-goto]').forEach((el) => { const go = () => gotoCrystal(el.dataset.goto); el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+  $('puckLegend').innerHTML = `<span><i style="background:var(--r1);border-color:var(--r1)"></i>≤ 1.5 Å</span><span><i style="background:var(--r2);border-color:var(--r2)"></i>≤ 2.0</span><span><i style="background:var(--r3);border-color:var(--r3)"></i>≤ 2.5</span><span><i style="background:var(--r4);border-color:var(--r4)"></i>≤ 3.0</span><span><i style="background:var(--r5)"></i>> 3.0</span><span><i style="background:transparent;border:1.4px solid var(--warn)"></i>solved by MR</span><span><i style="background:var(--run-soft);border-color:var(--run)"></i>collecting / queued</span><span><i style="background:var(--danger-soft);border-color:var(--danger)"></i>failed</span>`;
+}
+function barChart(title, items, opts = {}) {
+  if (!items.length) return `<h3>${esc(title)}</h3><p class="sub">${esc(opts.empty || 'Nothing yet.')}</p>`;
+  const W = 340, rowH = 17, padL = opts.padL || 72, padR = 30, H = items.length * rowH + 6, mx = Math.max(1, ...items.map((i) => i.v));
+  const ticks = [0, Math.ceil(mx / 2), mx].filter((v, i, a) => a.indexOf(v) === i);
+  const sx = (v) => padL + (W - padL - padR) * (v / mx);
+  return `<h3>${esc(title)}</h3><svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${esc(title)}">` +
+    ticks.map((t) => `<line class="grid" x1="${sx(t).toFixed(1)}" x2="${sx(t).toFixed(1)}" y1="0" y2="${H}"/><text class="lbl" x="${sx(t).toFixed(1)}" y="${H + 11}" text-anchor="middle">${t}</text>`).join('') +
+    items.map((it, i) => { const y = 3 + i * rowH; return `<text class="lbl" x="${padL - 6}" y="${y + 10}" text-anchor="end">${esc(it.k)}</text><rect class="bar${it.fail ? ' fail' : ''}" x="${padL}" y="${y + 2}" width="${Math.max(it.v ? 2 : 0, sx(it.v) - padL).toFixed(1)}" height="${rowH - 6}" rx="2"/>${it.v ? `<text class="val" x="${(sx(it.v) + 4).toFixed(1)}" y="${y + 10.5}">${it.v}</text>` : ''}`; }).join('') +
+    `<line class="ax" x1="${padL}" x2="${padL}" y1="0" y2="${H}"/></svg>`;
+}
+function renderCharts(C) {
+  const bins = [['≤ 1.5 Å', 0, 1.5], ['1.5–2.0', 1.5, 2.0], ['2.0–2.5', 2.0, 2.5], ['2.5–3.0', 2.5, 3.0], ['3.0–3.5', 3.0, 3.5], ['> 3.5', 3.5, 99]];
+  const D = C.map(resOf).filter((d) => d != null);
+  const failed = C.filter((c) => crystalStatus(c) === 'failed').length;
+  const items = D.length || failed ? bins.map(([k, a, b]) => ({ k, v: D.filter((d) => d > a && d <= b).length })).concat(failed ? [{ k: 'failed', v: failed, fail: true }] : []) : [];
+  $('chartRes').innerHTML = barChart('Crystals by resolution', items, { empty: 'Appears after the first crystal is processed.' });
+  const sg = new Map(); for (const c of C) { const g = sgOf(c); if (g) sg.set(g, (sg.get(g) || 0) + 1); }
+  $('chartSg').innerHTML = barChart('Crystals by space group', [...sg.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => ({ k, v })), { padL: 78, empty: 'Appears after the first crystal is processed.' });
+}
+function renderBest(C) {
+  const R = C.filter((c) => resOf(c) != null).sort((a, b) => resOf(a) - resOf(b) || ((b.best.proc.result.compl || 0) - (a.best.proc.result.compl || 0)));
+  // best per sample, then overall
+  const seen = new Set(), list = [];
+  for (const c of R) { const n = cfgOf(c).name; if (SMP.rows.length && seen.has(n)) continue; seen.add(n); list.push(c); if (list.length >= 6) break; }
+  $('bestList').innerHTML = list.length ? list.map((c, i) => { const r = c.best.proc.result; return `<button class="best" type="button" data-goto="${esc(c.id)}"><span class="rk">${i + 1}</span><span class="nm">${esc(cfgOf(c).name)}<small>${esc(c.folder)}</small></span><span class="rv">${fx(r.dcut)} Å · ${r.compl != null ? fx(r.compl, 0) + '% · ' : ''}${esc(sgOf(c) || '')}${c.refine ? ' · R-free ' + pct(c.refine.rfree, 0) : ''}</span></button>`; }).join('') : '<p class="sub">The best crystal of each sample is listed here.</p>';
+  $('bestList').querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => gotoCrystal(b.dataset.goto)));
+}
+const OPEN = new Set();
+function gotoCrystal(id) { OPEN.add(id); showTab('summary'); renderTable([...X.values()]); const tr = document.querySelector(`tr.main[data-id="${CSS.escape(id)}"]`); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+function procCell(c) {
+  const st = crystalStatus(c);
+  const s = c.best || [...c.sweeps.values()].find((x) => x.proc && x.proc.result);
+  if (s && s.proc && s.proc.result && s.proc.result.external) { const r = s.proc.result;
+    return `<div class="stepc ${evalProcess(r)}"><div class="a">${fx(r.dcut)} Å · ${esc(r.sg)}</div><div class="b">${esc(r.program)} · ${r.nref ? r.nref.toLocaleString('en-US') + ' refl' : ''}${r.columns ? ' · ' + esc(r.columns) : ''}<br>${r.free ? 'FreeR kept' : 'no FreeR'}${r.anomalous ? ' · anomalous pairs' : ''} · Process skipped</div></div>`; }
+  if (s && s.proc && s.proc.result) { const r = s.proc.result;
+    return `<div class="stepc ${evalProcess(r)}"><div class="a">${fx(r.dcut)} Å · ${esc(r.sg)}</div><div class="b">${fx(r.compl, 1)}% · CC½ ${fx(r.cchalf, 2)} · I/σ ${fx(r.isig, 1)}<br>outer ${fx(r.outerCompl, 0)}% · CC½ ${fx(r.outerCC, 2)} · mult ${fx(r.mult, 1)}</div></div>`; }
+  const working = [...c.sweeps.values()].find((x) => x.status === 'working');
+  if (working) return `<div class="stepc run"><div class="a">${working.kind === 'processed' ? 'reading' : 'processing'} ${esc(working.label)}</div><div class="b">${working.kind === 'processed' ? 'identifying the file' : 'indexing · integration · scaling'}</div></div>`;
+  if (st === 'collecting') return `<div class="stepc idle"><div class="a">collecting</div><div class="b">waiting for the end of the collection</div></div>`;
+  if (st === 'queued') return `<div class="stepc idle"><div class="a">queued</div><div class="b">${SRC.mode === 'processed' ? 'processed data found' : 'collection finished'}</div></div>`;
+  const err = [...c.sweeps.values()].find((x) => x.error);
+  if (st === 'skipped') return `<div class="stepc skip"><div class="a">aborted</div><div class="b">collection did not finish</div></div>`;
+  return `<div class="stepc bad"><div class="a">failed</div><div class="b">${esc((err && err.error || c.error || '').slice(0, 70))}</div></div>`;
+}
+function mrCell(c) {
+  const cfg = cfgOf(c);
+  if (c.state === 'mr') return `<div class="stepc run"><div class="a">searching</div><div class="b">${esc(cfg.model ? cfg.model.name : '')}</div></div>`;
+  if (c.mr) { const r = c.mr, st = evalMR(r), tfz = Math.max(...r.solutions.map((x) => x.tfz));
+    return `<div class="stepc ${st}"><div class="a">TFZ ${fx(tfz, 1)} · CC ${fx(r.ccFinal, 2)}</div><div class="b">${r.solutions.length} cop${r.solutions.length > 1 ? 'ies' : 'y'} · ${esc(r.spgName || '')}${r.sg ? ' (was ' + esc(r.sg.from) + ')' : ''}${r.phased ? `<br>R ${pct(r.phased.rwork, 0)} / R-free ${pct(r.phased.rfree, 0)}` : ''}</div></div>`; }
+  if (!cfg.model) return `<div class="stepc skip"><div class="a">no model</div><div class="b">${cfg.pdbRef ? esc(cfg.pdbRef) + ' not found' : 'Process only'}</div></div>`;
+  return `<div class="stepc idle"><div class="a">waiting</div><div class="b">${esc(cfg.model.name)}</div></div>`;
+}
+function refCell(c) {
+  const cfg = cfgOf(c);
+  if (c.state === 'refine') return `<div class="stepc run"><div class="a">refining</div><div class="b">${cfg.dict ? 'then ligand ' + esc(cfg.dict.name) : 'waters and validation'}</div></div>`;
+  if (c.refine) { const r = c.refine, L = c.lig;
+    return `<div class="stepc ${evalRefine(r)}"><div class="a">R ${pct(r.rwork, 1)} / ${pct(r.rfree, 1)}</div><div class="b">${fx(r.dmin)} Å${r.bond != null ? ' · bonds ' + fx(r.bond, 3) : ''}${L ? `<br>${L.placed.length ? `<span class="okc">${esc(L.placed.map((p) => p.code).join(', '))} placed · score ${fx(L.placed[0].score, 0)}</span>` : `<span class="warnc">${esc(L.codes.join(', '))} not found${L.candidates.length ? ' (best ' + fx(L.candidates[0].score, 0) + ')' : ''}</span>`}` : cfg.smiles && !cfg.dict ? '<br>SMILES only' : ''}</div></div>`; }
+  if (c.mr && evalMR(c.mr) === 'bad') return `<div class="stepc skip"><div class="a">skipped</div><div class="b">no MR solution</div></div>`;
+  if (!cfg.model) return `<div class="stepc skip"><div class="a">—</div><div class="b">needs a model</div></div>`;
+  return `<div class="stepc idle"><div class="a">waiting</div><div class="b">after MR</div></div>`;
+}
+function outCell(c) {
+  if (!c.saved) return `<span class="outc mutc">—</span>`;
+  const sz = c.zipSize ? ` · ${(c.zipSize / 1048576).toFixed(1)} MB` : '';
+  if (c.saved.where === 'folder') return `<span class="outc okc">✓ folder</span><div class="sub mono">${esc(c.zipName)}${sz}</div>`;
+  if (c.saved.where === 'drive') return `<span class="outc okc">✓ Drive</span>${c.saved.link ? ` <a href="${esc(c.saved.link)}" target="_blank" rel="noopener" class="sub">open</a>` : ''}<div class="sub mono">${esc(c.zipName)}${sz}</div>`;
+  return `<button class="mini-btn" type="button" data-dl="${esc(c.id)}">Download zip</button><div class="sub mono">${esc(c.zipName || '')}${sz}</div>${c.saved.error ? `<div class="sub warnc">${esc(c.saved.error)}</div>` : ''}`;
+}
+function sortKey(c, k) { if (k === 'time') return firstTime(c); if (k === 'res') { const d = resOf(c); return d == null ? 99 : d; } if (k === 'name') return cfgOf(c).name; return null; }
+function renderTable(C) {
+  const f = ($('filterIn').value || '').trim().toLowerCase(), k = $('sortSel').value;
+  let L = C.filter((c) => !f || [c.folder, cfgOf(c).name, sgOf(c) || '', c.puck || ''].some((v) => String(v).toLowerCase().includes(f)));
+  L.sort(k === 'pos' ? byPos : (a, b) => { const A = sortKey(a, k), B = sortKey(b, k); return typeof A === 'string' ? A.localeCompare(B, 'en', { numeric: true }) : A - B; });
+  $('xtEmpty').hidden = C.length > 0; $('xt').hidden = !C.length;
+  $('countLine').textContent = C.length ? `${L.length} of ${C.length} crystals` : '';
+  $('xtBody').innerHTML = L.map((c) => {
+    const cfg = cfgOf(c), open = OPEN.has(c.id);
+    const sw = [...c.sweeps.values()].sort((a, b) => String(a.label).localeCompare(String(b.label), 'en', { numeric: true })).map((s) => `<div class="sw${c.best === s ? ' chosen' : ''}"><b>${esc(s.label)}</b>${s.kind === 'processed' ? esc(s.file || s.key.split('/').pop()) : s.images && s.images.nframes ? `${s.images.nframes} × ${fx(s.images.dphi, 2)}°` : s.status === 'collecting' ? 'collecting' : ''}${s.proc && s.proc.result ? ' · ' + fx(s.proc.result.dcut) + ' Å' : s.status === 'failed' ? ' · <span class="badc">failed</span>' : s.status === 'aborted' ? ' · <span class="warnc">aborted</span>' : s.status === 'ready' ? ' · queued' : ''}</div>`).join('');
+    let row = `<tr class="main" data-id="${esc(c.id)}" aria-expanded="${open}"><td class="pos"><div class="posid">${c.puck ? esc(c.puck) + ' · ' + c.pos : esc(c.folder)}<small>${esc(c.folder)}</small></div></td>` +
+      `<td><div class="sname">${esc(cfg.name)}<small>${cfg.model ? 'model ' + esc(cfg.model.name) : cfg.row ? 'no model' : 'no sheet row'}${cfg.dict ? ' · ' + esc(cfg.dict.name) : ''}</small></div></td>` +
+      `<td><div class="sweeps">${sw || '<span class="sub">—</span>'}</div></td><td>${procCell(c)}</td><td>${mrCell(c)}</td><td>${refCell(c)}</td><td>${outCell(c)}</td></tr>`;
+    if (open) row += `<tr class="detail"><td colspan="7">${detailHtml(c)}</td></tr>`;
+    return row;
+  }).join('');
+  $('xtBody').querySelectorAll('tr.main').forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('button,a')) return; const id = tr.dataset.id; if (OPEN.has(id)) OPEN.delete(id); else OPEN.add(id); renderTable([...X.values()]); }));
+  $('xtBody').querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', () => downloadCrystal(X.get(b.dataset.dl))));
+  $('xtBody').querySelectorAll('[data-redo]').forEach((b) => b.addEventListener('click', () => redo(X.get(b.dataset.redo))));
+}
+function detailHtml(c) {
+  const rows = [...c.sweeps.values()].sort((a, b) => String(a.label).localeCompare(String(b.label), 'en', { numeric: true })).map((s) => { const r = s.proc && s.proc.result, m = s.images;
+    return `<tr><td class="m">${esc(s.label)}${c.best === s ? ' ✓' : ''}</td><td class="m">${esc(s.status)}</td><td class="m">${m && m.nframes ? `${m.nframes} × ${fx(m.dphi, 2)}° · ${fx(m.wavelength, 4)} Å · ${fx(m.distance, 0)} mm` : r && r.external ? esc(r.format + (r.file ? ' · ' + r.file : '')) : '—'}</td>` +
+      `<td class="m">${r ? `${esc(r.sg)} · ${r.cell ? r.cell.map((v, i) => fx(v, i < 3 ? 1 : 0)).join(' ') : ''}` : '—'}</td><td class="m">${r ? `${fx(r.dmax, 1)}–${fx(r.dcut)} Å` : '—'}</td><td class="m">${r ? `${fx(r.compl, 1)}% · ${fx(r.mult, 1)} · ${fx(r.isig, 1)} · ${fx(r.cchalf, 3)} · ${fx(r.rmeas, 3)}` : esc(s.error || '')}</td><td class="m">${r && r.wilsonB != null ? fx(r.wilsonB, 0) : '—'}</td><td class="m">${s.t && s.t.process ? fmtDur(s.t.process) : '—'}</td></tr>`; }).join('');
+  const path = c.best && c.best.proc && c.best.proc.result && c.best.proc.result.path ? c.best.proc.result.path.filter((p) => p.level === 'warn' || p.level === 'bad') : [];
+  const cfg = cfgOf(c);
+  return `<div class="detail-grid"><div style="min-width:0;display:flex;flex-direction:column;gap:0.6rem">` +
+    `<div class="mini-table-wrap"><table class="mini-table"><thead><tr><th>Coll.</th><th>Status</th><th>Images</th><th>Space group · cell</th><th>Range</th><th>Compl · mult · I/σ · CC½ · Rmeas</th><th>Wilson B</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    (path.length ? path.map((p) => `<p class="note ${p.level === 'bad' ? 'bad' : 'warn'}"><b>${esc(p.title)}.</b> ${esc(p.detail)}</p>`).join('') : '') +
+    (c.mr && c.mr.sgTests ? `<p class="sub">MR space groups: ${c.mr.sgTests.slice().sort((a, b) => b.cc - a.cc).map((t) => `${esc(t.name)} ${fx(t.cc, 2)}`).join(' · ')}</p>` : '') +
+    (cfg.smiles ? `<p class="sub">SMILES <code>${esc(cfg.smiles)}</code></p>` : '') +
+    `<div class="row"><button class="mini-btn" type="button" data-redo="${esc(c.id)}"${Q.busy && Q.busy.c === c ? ' disabled' : ''}>Process this crystal again</button>${c.zipReady ? `<button class="mini-btn" type="button" data-dl="${esc(c.id)}">Download zip</button>` : ''}</div></div>` +
+    `<div style="min-width:0"><pre class="loglines">${esc(c.log.map((l) => `${l.t.slice(11, 19)}  ${l.text}`).join('\n'))}</pre></div></div>`;
+}
+function redo(c) {
+  if (!c) return;
+  for (const s of c.sweeps.values()) if (s.status === 'done' || s.status === 'failed') { s.status = 'ready'; s.proc = null; s.error = null; }
+  c.state = 'queued'; c.mr = null; c.refine = null; c.lig = null; c.best = null; c.saved = null; c.zipReady = false; xlog(c, 'run', 'Queued again by you');
+  render(); if (!Q.running) toast('Queued. Press Start processing.'); else kick();
+}
+$('filterIn').addEventListener('input', () => renderTable([...X.values()]));
+$('sortSel').addEventListener('change', () => renderTable([...X.values()]));
+
+// ================================================================ CSV and the collection report
+function tableRows() {
+  return [...X.values()].sort(byPos).map((c) => { const cfg = cfgOf(c), s = c.best, r = s && s.proc && s.proc.result, m = s && s.images;
+    return { puck: c.puck || '', pos: c.pos || '', folder: c.folder, sample: cfg.name, collections: [...c.sweeps.values()].map((x) => x.label + (x.images ? `:${x.images.nframes}` : '')).join(' '), used: s ? s.label : '', images: m ? m.nframes : '', osc: m ? fx(m.dphi, 3) : '', wavelength: m ? fx(m.wavelength, 4) : '',
+      sg: sgOf(c) || '', cell: r && r.cell ? r.cell.map((v, i) => fx(v, i < 3 ? 2 : 1)).join(' ') : '', dmax: r ? fx(r.dmax, 2) : '', dmin: r ? fx(r.dcut, 2) : '', compl: r ? fx(r.compl, 1) : '', mult: r ? fx(r.mult, 1) : '', isig: r ? fx(r.isig, 1) : '', cchalf: r ? fx(r.cchalf, 3) : '', rmeas: r ? fx(r.rmeas, 3) : '',
+      outerCompl: r ? fx(r.outerCompl, 1) : '', outerCC: r ? fx(r.outerCC, 3) : '', outerIsig: r ? fx(r.outerIsig, 1) : '', wilsonB: r ? fx(r.wilsonB, 1) : '',
+      model: cfg.model ? cfg.model.name : '', mrTfz: c.mr ? fx(Math.max(...c.mr.solutions.map((x) => x.tfz)), 1) : '', mrCC: c.mr ? fx(c.mr.ccFinal, 3) : '', copies: c.mr ? c.mr.solutions.length : '',
+      rwork: c.refine ? fx(c.refine.rwork, 4) : '', rfree: c.refine ? fx(c.refine.rfree, 4) : '', ligand: c.lig ? (c.lig.placed.length ? c.lig.placed.map((p) => `${p.code}:${fx(p.score, 0)}`).join(' ') : 'not placed') : '', smiles: cfg.smiles || '',
+      state: crystalStatus(c), zip: c.zipName || '' }; });
+}
+$('csvBtn').addEventListener('click', async () => {
+  const R = tableRows(); if (!R.length) return;
+  const cols = Object.keys(R[0]), q = (v) => { const s = String(v == null ? '' : v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const text = [cols.join(','), ...R.map((r) => cols.map((k) => q(r[k])).join(','))].join('\n') + '\n';
+  const dl = await SHARED_CLAUDE.use('downloads'); if (!dl) { toast('Downloads are not available in this view.'); return; }
+  try { await dl.save({ filename: reportName('csv'), data: text }); } catch (e) { if (!(e && e.code === 'declined')) toast('Download failed.'); }
+});
+function reportHtml() {
+  const C = [...X.values()].sort(byPos), sh = shiftInfo(), R = tableRows();
+  const res = C.map(resOf).filter((d) => d != null).sort((a, b) => a - b);
+  const pucks = [...new Set(C.map((c) => c.puck).filter(Boolean))];
+  const solved = C.filter((c) => c.mr && evalMR(c.mr) !== 'bad').length, lig = C.filter((c) => c.lig && c.lig.placed.length).length;
+  const color = (d) => (d == null ? '#fff' : d <= 1.5 ? '#0B4F3F' : d <= 2 ? '#1A7A63' : d <= 2.5 ? '#4FA88C' : d <= 3 ? '#93CDB7' : '#CFE8DE');
+  const ink = (d) => (d != null && d <= 2.5 ? '#fff' : '#0A3D32');
+  const puckSvg = (p) => { const at = new Map(C.filter((c) => c.puck === p).map((c) => [c.pos, c]));
+    return `<figure><svg viewBox="0 0 120 120" width="150" height="150"><circle cx="60" cy="60" r="57" fill="#EEF5F2" stroke="#A9C7BD"/><rect x="56" y="1" width="8" height="5" rx="1.5" fill="#A9C7BD"/>` + UNI.map(([x, y], i) => { const c = at.get(i + 1), d = c ? resOf(c) : null;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.6" fill="${c ? (d != null ? color(d) : '#F7E7E2') : 'none'}" stroke="${c ? (c.mr && evalMR(c.mr) !== 'bad' ? '#9A6A00' : d != null ? color(d) : '#A6402B') : '#A9C7BD'}" stroke-width="${c && c.mr && evalMR(c.mr) !== 'bad' ? 2 : 1}" ${c ? '' : 'stroke-dasharray="2 1.6"'}/><text x="${x.toFixed(1)}" y="${(y + 2.2).toFixed(1)}" font-size="6.2" text-anchor="middle" font-family="monospace" font-weight="700" fill="${c ? ink(d) : '#4A6B62'}">${i + 1}</text>`; }).join('') + `</svg><figcaption>${esc(p)}</figcaption></figure>`; };
+  const hist = (() => { const bins = [['≤1.5', 0, 1.5], ['1.5–2.0', 1.5, 2], ['2.0–2.5', 2, 2.5], ['2.5–3.0', 2.5, 3], ['3.0–3.5', 3, 3.5], ['>3.5', 3.5, 99]].map(([k, a, b]) => [k, res.filter((d) => d > a && d <= b).length]);
+    const mx = Math.max(1, ...bins.map((b) => b[1])); return `<svg viewBox="0 0 330 ${bins.length * 18 + 8}" width="330">` + bins.map(([k, v], i) => `<text x="58" y="${i * 18 + 14}" font-size="10" text-anchor="end" fill="#4A6B62" font-family="monospace">${k} Å</text><rect x="64" y="${i * 18 + 4}" width="${(230 * v / mx).toFixed(1)}" height="12" rx="2" fill="#1A7A63"/><text x="${(68 + 230 * v / mx).toFixed(1)}" y="${i * 18 + 14}" font-size="10" fill="#0A3D32" font-family="monospace">${v || ''}</text>`).join('') + '</svg>'; })();
+  const sgc = new Map(); for (const c of C) { const g = sgOf(c); if (g) sgc.set(g, (sgc.get(g) || 0) + 1); }
+  const H = ['Puck', 'Pos', 'Folder', 'Sample', 'Coll.', 'Images', 'SG', 'Cell (Å, °)', 'Res. (Å)', 'Compl %', 'Mult', 'I/σ', 'CC½', 'Rmeas', 'Outer compl / CC½', 'Wilson B', 'MR TFZ / CC', 'R / R-free', 'Ligand'];
+  const rowsHtml = R.map((r) => `<tr><td>${esc(r.puck)}</td><td>${esc(r.pos)}</td><td>${esc(r.folder)}</td><td>${esc(r.sample)}</td><td>${esc(r.used || r.collections)}</td><td>${esc(r.images)}${r.osc ? ' × ' + esc(r.osc) + '°' : ''}</td><td>${esc(r.sg)}</td><td>${esc(r.cell)}</td><td>${r.dmin ? esc(r.dmax) + '–' + esc(r.dmin) : esc(r.state)}</td><td>${esc(r.compl)}</td><td>${esc(r.mult)}</td><td>${esc(r.isig)}</td><td>${esc(r.cchalf)}</td><td>${esc(r.rmeas)}</td><td>${r.outerCompl ? esc(r.outerCompl) + ' / ' + esc(r.outerCC) : ''}</td><td>${esc(r.wilsonB)}</td><td>${r.mrTfz ? esc(r.mrTfz) + ' / ' + esc(r.mrCC) : ''}</td><td>${r.rwork ? (100 * r.rwork).toFixed(1) + ' / ' + (100 * r.rfree).toFixed(1) : ''}</td><td>${esc(r.ligand)}</td></tr>`).join('');
+  const bl = sh.beamline === 'MANACA' ? 'MANACÁ (Sirius, LNLS)' : sh.beamline || '—';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Collection report ${esc(sh.proposal || '')}</title>
+<style>body{font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0D1F1A;margin:0;padding:28px 32px;background:#fff}h1{font:400 26px Georgia,serif;color:#0A3D32;margin:0 0 4px}h2{font:400 18px Georgia,serif;color:#0A3D32;margin:26px 0 8px;border-bottom:1px solid #C7DBD4;padding-bottom:4px}
+.sub{color:#4A6B62}.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;margin:14px 0}.facts div{border-left:3px solid #1A7A63;padding-left:8px}.facts b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4A6B62;font-weight:600}
+.pucks{display:flex;flex-wrap:wrap;gap:8px 16px}figure{margin:0;text-align:center}figcaption{font:600 11px monospace;color:#0A3D32}table{border-collapse:collapse;width:100%;font-size:11px}th{background:#EEF5F2;text-align:left;padding:4px 6px;font-weight:600;color:#4A6B62;white-space:nowrap}td{border-top:1px solid #DCE9E4;padding:3px 6px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;white-space:nowrap}
+.wrap{overflow-x:auto}.two{display:flex;flex-wrap:wrap;gap:30px}.foot{margin-top:28px;font-size:11px;color:#4A6B62}</style></head><body>
+<h1>Collection report</h1><div class="sub">${esc(bl)}${sh.proposal ? ' · proposal ' + esc(sh.proposal) : ''} · data folder ${esc(SRC.name || '')} · report made ${esc(new Date().toLocaleString())}</div>
+<div class="facts"><div><b>Collected</b>${sh.first ? esc(new Date(sh.first).toLocaleString()) + ' – ' + esc(new Date(sh.last).toLocaleString()) : '—'}</div><div><b>Beamline</b>${esc(bl)}</div><div><b>Detector</b>${esc(sh.detectors.join(', ') || '—')}</div><div><b>Wavelength</b>${esc(sh.wavelengths.join(', ') || '—')} Å</div>
+<div><b>Pucks · crystals</b>${pucks.length} · ${C.length}</div><div><b>Collections</b>${C.reduce((a, c) => a + c.sweeps.size, 0)} (${C.reduce((a, c) => a + [...c.sweeps.values()].filter((s) => s.status === 'done').length, 0)} processed)</div>
+<div><b>Resolution</b>${res.length ? 'best ' + fx(res[0]) + ' Å · median ' + fx(res[Math.floor((res.length - 1) / 2)]) + ' Å' : '—'}</div><div><b>Solved · ligands</b>${solved} by MR · ${lig} with a ligand</div>${sh.temperature ? `<div><b>Temperature</b>${fx(sh.temperature, 0)} K</div>` : ''}</div>
+${pucks.length ? `<h2>Pucks</h2><div class="pucks">${pucks.map(puckSvg).join('')}</div><p class="sub">Fill: resolution (darker is better; white is not collected, pink failed). Amber ring: solved by molecular replacement.</p>` : ''}
+<h2>Overview</h2><div class="two"><div><b>Crystals by resolution</b><br>${hist}</div><div><b>Crystals by space group</b><br>${[...sgc.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: ${v}`).join('<br>') || '—'}</div></div>
+<h2>Crystals</h2><div class="wrap"><table><thead><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>
+<p class="sub">Statistics are for the collection carried on for each crystal (most complete, then best resolution). Resolution cut at CC½ = 0.5 unless set otherwise in Sextant Process.</p>
+<div class="foot">Processed with Sextant Beamline Summary ${VERSION} (Sextant Process ${esc(VERS.process || '')}, Sextant MR ${esc(VERS.mr || '')}, Sextant Refine ${esc(VERS.refine || '')}), Echo Life Sciences. Results were produced automatically and must be checked before use.</div>
+</body></html>`;
+}
+let REPORT = '';
+$('reportBtn').addEventListener('click', () => { REPORT = reportHtml(); $('repFrame').srcdoc = REPORT; $('repModal').hidden = false; $('repClose').focus(); });
+$('repClose').addEventListener('click', () => { $('repModal').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('repModal').hidden) $('repModal').hidden = true; });
+$('repSave').addEventListener('click', async () => {
+  const name = reportName('html');
+  try {
+    if (OUT.mode === 'folder' && OUT.dir) { await writeOut(name, REPORT); await writeOut('beamline_summary.json', JSON.stringify(sessionRecord(), null, 1)); toast('Report written to ' + OUT.dir.name); return; }
+    if (OUT.mode === 'drive' && OUT.drive) { await driveUpload(name, REPORT, 'text/html'); toast('Report uploaded to Google Drive'); return; }
+    const dl = await SHARED_CLAUDE.use('downloads'); if (!dl) { toast('Downloads are not available in this view.'); return; }
+    await dl.save({ filename: name, data: REPORT });
+  } catch (e) { if (!(e && e.code === 'declined')) toast('The report could not be saved: ' + (OUT.mode === 'drive' ? mcpWhy(e) : (e && e.message) || e)); }
+});
+
+// ================================================================ start
+window.__sxBeamline = { X, SRC, SMP, OUT, Q, render, scan, setSource, loadSamples, saveCrystal, buildCrystalZip, reportHtml, sessionRecord, unzip, zip, BLOB };
+const h = (location.hash || '').slice(1); if (['process', 'mr', 'refine'].includes(h)) showTab(h);
+renderVersions(); renderOut(); render(); sizeFrames();
+// the programs load in the background so their versions show and the first crystal starts without waiting
+setTimeout(() => APPS.forEach(loadFrame), 1500);
+})();
+</script>
+
+<script id="sxlic">
+/* sxlic — licence banner kept on screen. Sextant is open source (GNU AGPL-3.0) and the site has no login any more, so the
+ * licence cookie of the old login gate ("sx_lic") is ignored and the header always shows the open-source notice. The top bar and the banner are kept together in one sticky masthead, so the licence stays on screen
+ * while the page scrolls; the sticky columns below are offset by the masthead's height. */
+(function () {
+  'use strict';
+  const LABEL = { academic: 'Open source · AGPL-3.0', industrial: 'Commercial licence' }; // vestigial: readLic() always returns null
+  function readLic() {
+    try {
+      const m = null; // no login on the site any more: old sx_lic cookies are ignored
+      if (!m) return null;
+      const o = JSON.parse(decodeURIComponent(m[1]));
+      return o && LABEL[o.l] ? { l: o.l, i: String(o.i || '').trim() } : null;
+    } catch (e) { return null; }
+  }
+  function applyLic(L) {
+    if (!L) return;
+    const text = LABEL[L.l] + (L.i ? ' · ' + L.i : '');
+    const chips = new Set();
+    document.querySelectorAll('#licChip').forEach((e) => chips.add(e));
+    document.querySelectorAll('#licPill, .hdr-lic').forEach((e) => { if (!e.querySelector('#licChip')) chips.add(e); });
+    chips.forEach((e) => { e.textContent = text; e.title = L.l === 'industrial' ? 'Industrial licence' + (L.i ? ' of ' + L.i : '') + ' — licence terms' : e.title; e.dataset.licence = L.l; });
+    const ban = document.getElementById('licBanner');
+    if (ban && L.l === 'industrial') {
+      const lead = ban.querySelector('.lic-row > span');
+      if (lead) lead.innerHTML = '<b>Industrial licence' + (L.i ? ' · ' + esc(L.i) : '') + '.</b> Licensed for commercial use under the Echo Life Sciences industrial licence. Questions: <a href="mailto:licences@echolifesciences.com">licences@echolifesciences.com</a>.';
+    }
+  }
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function masthead() {
+    if (document.documentElement.hasAttribute('data-embedded')) return; // inside the Pipeline / Beamline hub: no header
+    if (document.getElementById('masthead')) return; // the page has its own sticky masthead
+    const bar = document.querySelector('.topbar'); if (!bar) return;
+    if (getComputedStyle(bar.parentNode).position === 'sticky' || getComputedStyle(bar.parentNode).position === 'fixed') return; // already inside a sticky head
+    const ban = document.getElementById('licBanner');
+    const wrap = document.createElement('div'); wrap.id = 'sxMasthead';
+    bar.parentNode.insertBefore(wrap, bar); wrap.appendChild(bar);
+    if (ban) wrap.appendChild(ban);
+    const st = document.createElement('style');
+    st.textContent = '#sxMasthead{position:sticky;top:0;z-index:30}#sxMasthead>.topbar{position:relative;top:auto}' +
+      '.app>.sidebar,.app>.detector,.app>aside.sidebar,.app>aside.detector{top:var(--sx-hdr,56px)!important;max-height:calc(100vh - var(--sx-hdr,56px))!important}';
+    document.head.appendChild(st);
+    const set = () => document.documentElement.style.setProperty('--sx-hdr', Math.round(wrap.getBoundingClientRect().height) + 'px');
+    set();
+    try { new ResizeObserver(set).observe(wrap); } catch (e) { addEventListener('resize', set); }
+  }
+  function run() { masthead(); applyLic(readLic()); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+</script>
+</body></html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sextant — Crystallography in the browser · Echo Life Sciences</title>
+<meta name="description" content="Sextant: diffraction image processing, molecular replacement, model building and refinement running on your GPU, in your browser. Free and open-source software (GNU AGPL-3.0).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --forest: #0A3D32; --teal: #1A7A63; --teal-light: #2A9A7E; --sage: #E8F3EF; --sage-mid: #C8DDD7;
+  --white: #FFFFFF; --off-white: #F7FAF9; --ink: #0D1F1A; --muted: #4A6B62; --border: #C0D4CE;
+  --amber: #D98A12;
+  --serif: 'DM Serif Display', Georgia, serif; --sans: 'DM Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background: var(--white); color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--teal); }
+
+/* NAV (same as the homepage) */
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; height: 64px; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.nav-logo { font-family: var(--serif); font-size: 18px; color: var(--forest); letter-spacing: -0.01em; text-decoration: none; }
+.nav-logo span { color: var(--teal); }
+.nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+.nav-links a { font-size: 14px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.nav-links a:hover { color: var(--forest); }
+.nav-links a.active { color: var(--forest); font-weight: 500; border-bottom: 2px solid var(--teal); padding-bottom: 2px; }
+.nav-cta { background: var(--forest); color: var(--white) !important; padding: 8px 18px; border-radius: 4px; font-size: 13px !important; font-weight: 500 !important; }
+.nav-cta:hover { background: var(--teal) !important; }
+
+/* HERO */
+.hero { padding: 120px 5vw 70px; background: var(--off-white); border-bottom: 1px solid var(--border); }
+.hero-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 4rem; align-items: start; }
+.hero-label { font-size: 12px; letter-spacing: 0.12em; color: var(--teal); font-weight: 500; margin-bottom: 1.25rem; text-transform: uppercase; }
+.hero-title { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.4rem); color: var(--forest); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+.hero-sub { font-size: 17px; color: var(--muted); max-width: 52ch; line-height: 1.65; margin-bottom: 2rem; }
+.hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.btn-primary { background: var(--forest); color: var(--white); padding: 12px 24px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500; transition: background 0.2s; display: inline-block; }
+.btn-primary:hover { background: var(--teal); }
+.btn-ghost { color: var(--forest); padding: 12px 24px; border-radius: 4px; text-decoration: none; font-size: 14px; border: 1px solid var(--sage-mid); transition: border-color 0.2s, background 0.2s; display: inline-block; }
+.btn-ghost:hover { border-color: var(--teal); background: var(--sage); }
+.hero-badges { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.badge { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--white); border: 1px solid var(--border); border-radius: 3px; font-size: 12px; color: var(--muted); }
+.badge-dot { width: 7px; height: 7px; background: var(--teal-light); border-radius: 50%; }
+
+/* licence card */
+.licence { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 1.75rem; }
+.licence h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--forest); margin-bottom: 1rem; }
+.lic-row { display: grid; grid-template-columns: 96px 1fr; gap: 1rem; padding: 0.9rem 0; border-top: 1px solid var(--sage-mid); font-size: 14px; color: var(--muted); line-height: 1.6; }
+.lic-row:first-of-type { border-top: none; padding-top: 0; }
+.lic-k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); font-weight: 500; padding-top: 3px; }
+.lic-row a { color: var(--forest); font-weight: 500; text-decoration: none; }
+.lic-row a:hover { text-decoration: underline; }
+.lic-row code { font-family: var(--mono); font-size: 12.5px; background: var(--sage); padding: 1px 6px; border-radius: 3px; color: var(--forest); }
+
+/* SECTIONS */
+section { padding: 80px 5vw; }
+.section-inner { max-width: 1200px; margin: 0 auto; }
+.section-tag { font-size: 11px; letter-spacing: 0.14em; color: var(--teal); font-weight: 500; text-transform: uppercase; margin-bottom: 1rem; }
+.section-title { font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.6rem); color: var(--forest); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 1rem; }
+.section-sub { font-size: 16px; color: var(--muted); max-width: 62ch; line-height: 1.7; }
+
+/* 01 pipeline feature */
+.feature { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--sage-mid); border: 1px solid var(--sage-mid); border-radius: 6px; overflow: hidden; }
+.feature > div { background: var(--white); padding: 2.5rem; }
+.feature .steps { background: var(--forest); color: var(--white); }
+.feature h3 { font-family: var(--serif); font-size: 1.6rem; color: var(--forest); margin-bottom: 0.5rem; }
+.ver { font-family: var(--mono); font-size: 12px; color: var(--teal); background: var(--sage); padding: 2px 8px; border-radius: 3px; vertical-align: middle; }
+.feature p { font-size: 14.5px; color: var(--muted); line-height: 1.65; margin-bottom: 1rem; }
+.feature ul { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.5rem; }
+.feature li { font-size: 13.5px; color: var(--muted); padding-left: 1rem; position: relative; }
+.feature li::before { content: ''; position: absolute; left: 0; top: 10px; width: 4px; height: 1px; background: var(--teal); }
+.flow { display: flex; flex-direction: column; gap: 0; }
+.flow-step { display: grid; grid-template-columns: 34px 1fr; gap: 0.9rem; padding: 0.85rem 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.flow-step:first-child { border-top: none; padding-top: 0; }
+.flow-n { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,0.4); padding-top: 3px; }
+.flow-name { font-size: 14px; font-weight: 500; color: var(--white); }
+.flow-desc { font-size: 12.5px; color: rgba(255,255,255,0.55); line-height: 1.5; }
+.flow-gate { display: inline-block; margin-top: 4px; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); }
+.flow-gate.amber { background: rgba(217,138,18,0.25); color: #F5C77A; }
+
+/* cards grid */
+.grid { margin-top: 3rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--sage-mid); border: 1px solid var(--sage-mid); border-radius: 6px; overflow: hidden; }
+.grid.three { grid-template-columns: repeat(3, 1fr); }
+.card { background: var(--white); padding: 2rem; text-decoration: none; display: flex; flex-direction: column; transition: background 0.18s; color: inherit; }
+.card:hover { background: var(--off-white); }
+.card-num { font-size: 11px; color: var(--teal); letter-spacing: 0.1em; margin-bottom: 1rem; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+.card-name { font-family: var(--serif); font-size: 1.2rem; color: var(--forest); margin-bottom: 0.6rem; line-height: 1.25; }
+.card-desc { font-size: 13.5px; color: var(--muted); line-height: 1.6; flex: 1; }
+.card-tags { margin-top: 1.1rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tag { font-size: 11px; color: var(--teal); border: 1px solid var(--sage-mid); padding: 2px 8px; border-radius: 2px; background: var(--sage); }
+.card-open { margin-top: 1.25rem; font-size: 13px; color: var(--forest); font-weight: 500; }
+.card-open::after { content: ' →'; }
+.derived { background: var(--sage); }
+
+/* 04 agent */
+.agent { background: var(--forest); color: var(--white); }
+.agent .section-tag { color: var(--teal-light); }
+.agent .section-title { color: var(--white); }
+.agent .section-sub { color: rgba(255,255,255,0.65); }
+.agent-grid { margin-top: 3rem; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3rem; align-items: start; }
+.agent h4 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-light); margin: 1.5rem 0 0.6rem; font-weight: 500; }
+.agent h4:first-child { margin-top: 0; }
+.agent ul, .agent ol { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 14px; color: rgba(255,255,255,0.78); line-height: 1.6; }
+.agent code { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 3px; color: #CFEFE3; }
+.verbox { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 1.5rem; }
+.verbox h3 { font-family: var(--serif); font-size: 1.3rem; margin-bottom: 0.75rem; color: var(--white); }
+.verbox p { font-size: 14px; color: rgba(255,255,255,0.72); line-height: 1.6; margin-bottom: 0.9rem; }
+.vtable { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0.75rem 0 1.25rem; }
+.vtable th { text-align: left; font-weight: 500; color: rgba(255,255,255,0.5); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.vtable td { padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+.vtable td.mono { font-family: var(--mono); font-size: 12px; color: #CFEFE3; }
+.vtable td.mod { font-family: var(--mono); font-size: 12px; color: #F5C77A; }
+.agent .btn-primary { background: var(--white); color: var(--forest); }
+.agent .btn-primary:hover { background: var(--sage); }
+.agent .btn-ghost { color: var(--white); border-color: rgba(255,255,255,0.3); }
+.agent .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: var(--white); }
+.agent-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.agent-note { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 1rem; line-height: 1.5; }
+
+/* cite / requirements */
+.cite { background: var(--off-white); border-top: 1px solid var(--border); }
+.cite-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.cite h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--forest); margin-bottom: 0.75rem; }
+.cite p, .cite li { font-size: 14px; color: var(--muted); line-height: 1.65; }
+.cite ul { padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.cite blockquote { font-size: 14px; color: var(--ink); background: var(--white); border-left: 3px solid var(--teal); padding: 0.9rem 1rem; margin-top: 0.75rem; line-height: 1.6; }
+
+/* FOOTER */
+footer { background: var(--ink); color: rgba(255,255,255,0.45); padding: 2.5rem 5vw; }
+.footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.footer-logo { font-family: var(--serif); font-size: 16px; color: rgba(255,255,255,0.6); }
+.footer-copy { font-size: 12px; }
+.footer-links { display: flex; gap: 1.5rem; list-style: none; }
+.footer-links a { font-size: 12px; color: rgba(255,255,255,0.4); text-decoration: none; }
+.footer-links a:hover { color: rgba(255,255,255,0.7); }
+
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) {
+  .hero-inner, .feature, .agent-grid, .cite-grid { grid-template-columns: 1fr; }
+  .grid, .grid.three { grid-template-columns: 1fr; }
+  .nav-links li:not(:last-child) { display: none; }
+  section { padding: 60px 16px; } .hero { padding: 100px 16px 50px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">Echo <span>Life Sciences</span></a>
+  <ul class="nav-links">
+    <li><a href="/sextant/" class="active">Sextant</a></li>
+    <li><a href="/#services">Services</a></li>
+    <li><a href="/lab-tools/">Lab tools</a></li>
+    <li><a href="/#team">Team</a></li>
+    <li><a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a></li>
+    <li><a href="/#contact" class="nav-cta">Get in touch</a></li>
+  </ul>
+</nav>
+
+<!-- HERO + LICENCE -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="hero-label">Sextant · macromolecular crystallography suite</p>
+      <h1 class="hero-title">From diffraction images to a refined structure, in your browser</h1>
+      <p class="hero-sub">Sextant is a set of crystallography programs that run entirely in Chrome or Edge, on your own GPU. Image processing, molecular replacement, model building and refinement — one page, no installation, no server, and your data never leaves your computer. Sextant is free and open-source software: no account, no licence key.</p>
+      <div class="hero-actions">
+        <a href="/apps/pipeline/" class="btn-primary">Open Sextant Pipeline</a>
+        <a href="https://github.com/asgodoy/sextant" class="btn-ghost" target="_blank" rel="noopener">Source code on GitHub</a>
+      </div>
+      <div class="hero-badges">
+        <div class="badge"><span class="badge-dot"></span>Runs locally · nothing uploaded</div>
+        <div class="badge"><span class="badge-dot"></span>WebGPU · Chrome / Edge 113+</div>
+        <div class="badge"><span class="badge-dot"></span>Open source · AGPL-3.0</div>
+      </div>
+    </div>
+    <div class="licence">
+      <h3>Licence</h3>
+      <div class="lic-row"><span class="lic-k">Open source</span><span>Sextant is free and open-source software under the <a href="/sextant/licence/">GNU Affero General Public License v3.0</a> (AGPL-3.0). Use it, study it, change it and share it, in academia or industry, with no account. The source code is on <a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a>. If you offer a modified Sextant to other people over a network, the AGPL asks you to share its source code too; modified copies identify themselves as <em>User Modified version</em>.</span></div>
+      <div class="lic-row"><span class="lic-k">Commercial</span><span>To build Sextant into a closed product or service without the AGPL obligations, ask for a commercial licence at <a href="mailto:licences@echolifesciences.com?subject=Sextant%20commercial%20licence">licences@echolifesciences.com</a>.</span></div>
+      <div class="lic-row"><span class="lic-k">Citation</span><span>Cite <em>Sextant (Echo Life Sciences)</em> and the version printed in the program's output, e.g. <code>Sextant Refine 0.2.35.0</code>.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 01 PIPELINE -->
+<section id="pipeline">
+  <div class="section-inner">
+    <p class="section-tag">01 · Start here</p>
+    <h2 class="section-title">Sextant Pipeline</h2>
+    <p class="section-sub">The four core programs on one page, each in its own tab, with the output of one step feeding the next. Press <em>Run pipeline</em> and Sextant takes the decisions it can take on its own; the ones it cannot, it hands to you.</p>
+    <div class="feature">
+      <div>
+        <h3>Sextant Pipeline <span class="ver">0.1.13</span></h3>
+        <p>Drop diffraction images (or an MTZ, if the data are already processed), give the sample a name and a search model or sequence, and let it run. Every step saves its files with the sample name as prefix, or straight into a folder you choose.</p>
+        <ul>
+          <li>Automatic pipeline with a decision flowchart coloured by confidence — a yellow or red step opens the decision for you</li>
+          <li>Space group, twinning and translational NCS tests before molecular replacement</li>
+          <li>Build is skipped automatically when the model already matches the sequence</li>
+          <li>Each program's version shown in its tab and written into every output file</li>
+          <li>Pipeline run file (JSON) that reproduces the whole run</li>
+        </ul>
+        <a href="/apps/pipeline/" class="btn-primary">Open Sextant Pipeline</a>
+      </div>
+      <div class="steps">
+        <div class="flow">
+          <div class="flow-step"><span class="flow-n">01</span><div><div class="flow-name">Process</div><div class="flow-desc">Index, integrate, scale and merge the images; choose the space group.</div><span class="flow-gate">automatic</span></div></div>
+          <div class="flow-step"><span class="flow-n">02</span><div><div class="flow-name">Checks</div><div class="flow-desc">Resolution cut, anisotropy, twinning, tNCS, solvent content and copies per ASU.</div><span class="flow-gate amber">asks when ambiguous</span></div></div>
+          <div class="flow-step"><span class="flow-n">03</span><div><div class="flow-name">MR</div><div class="flow-desc">Rotation and exact GPU translation search; packing and R-free checks of the solution.</div><span class="flow-gate">automatic</span></div></div>
+          <div class="flow-step"><span class="flow-n">04</span><div><div class="flow-name">Build</div><div class="flow-desc">Trace chains and dock the sequence when the model is distant from the target.</div><span class="flow-gate">skipped if sequence identical</span></div></div>
+          <div class="flow-step"><span class="flow-n">05</span><div><div class="flow-name">Refine</div><div class="flow-desc">Maximum-likelihood refinement, waters, TLS, NCS; validation and Table 1.</div><span class="flow-gate">automatic</span></div></div>
+          <div class="flow-step"><span class="flow-n">06</span><div><div class="flow-name">Refinement mode</div><div class="flow-desc">Inspect density, fix residues, place ligands, make figures — then deposit.</div><span class="flow-gate amber">you</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 CORE MODULES -->
+<section id="modules" style="background:var(--white);padding-top:0">
+  <div class="section-inner">
+    <p class="section-tag">02 · Core modules</p>
+    <h2 class="section-title">The four programs, also on their own</h2>
+    <p class="section-sub">Each module is a single page you can use independently — for example only Refine, on an MTZ from another pipeline.</p>
+    <div class="grid">
+      <a class="card" href="/apps/process/">
+        <p class="card-num"><span>Module 01</span><span class="ver">0.1.19.2</span></p>
+        <h3 class="card-name">Sextant Process</h3>
+        <p class="card-desc">Diffraction image processing on the GPU: Eiger HDF5/NeXus and Pilatus CBF (also inside .tar, .bz2, .zip), spot finding, indexing, profile integration, scaling and merging, space-group determination, anomalous output. A low-memory CPU mode for large datasets.</p>
+        <div class="card-tags"><span class="tag">HDF5 · CBF</span><span class="tag">MTZ out</span><span class="tag">Table 1</span></div>
+        <span class="card-open">Open Process</span>
+      </a>
+      <a class="card" href="/apps/mr/">
+        <p class="card-num"><span>Module 02</span><span class="ver">0.1.11.1</span></p>
+        <h3 class="card-name">Sextant MR</h3>
+        <p class="card-desc">Molecular replacement with an exact translation search on the GPU (no FFT approximation), multi-copy search, packing analysis, translational-NCS and twinning tests, and refinement of the solution. Accepts PDB, mmCIF and AlphaFold models.</p>
+        <div class="card-tags"><span class="tag">Exact GPU translation search</span><span class="tag">tNCS · twinning</span></div>
+        <span class="card-open">Open MR</span>
+      </a>
+      <a class="card" href="/apps/build/">
+        <p class="card-num"><span>Module 03</span><span class="ver">0.3.3.8</span></p>
+        <h3 class="card-name">Sextant Build</h3>
+        <p class="card-desc">Automatic chain tracing into experimental or MR maps, sequence docking, loop closure and iterative rebuilding with refinement in between — for models far from the target or for experimentally phased maps.</p>
+        <div class="card-tags"><span class="tag">Chain tracing</span><span class="tag">Sequence docking</span></div>
+        <span class="card-open">Open Build</span>
+      </a>
+      <a class="card" href="/apps/refine/">
+        <p class="card-num"><span>Module 04</span><span class="ver">0.2.35.0</span></p>
+        <h3 class="card-name">Sextant Refine</h3>
+        <p class="card-desc">Maximum-likelihood refinement with TLS, NCS restraints, twinning, anisotropic B, automatic waters and ligand dictionaries (eLBOW, AceDRG, Grade, CCP4). A refinement-mode editor with density, rotamers, mutations (including modified residues), ligand placement and publication figures.</p>
+        <div class="card-tags"><span class="tag">ML refinement</span><span class="tag">Editor · figures</span><span class="tag">mmCIF for deposition</span></div>
+        <span class="card-open">Open Refine</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 03 DERIVED TOOLS -->
+<section class="derived" id="derived">
+  <div class="section-inner">
+    <p class="section-tag">03 · Derived tools</p>
+    <h2 class="section-title">Built on the same engines</h2>
+    <p class="section-sub">Specialised programs that reuse Sextant's processing, MR and refinement cores for the work crystallographers do at scale.</p>
+    <div class="grid">
+      <a class="card" href="/apps/events/">
+        <p class="card-num"><span>Derived 01</span></p>
+        <h3 class="card-name">Sextant Events</h3>
+        <p class="card-desc">Weak-binder detection across a fragment-screening campaign: ground-state model from the ensemble of datasets, Z-maps and event maps on the GPU (PanDDA-style), ranked events with density views, and export of the event models for refinement.</p>
+        <div class="card-tags"><span class="tag">Fragment screening</span><span class="tag">Z-maps · events</span></div>
+        <span class="card-open">Open Events</span>
+      </a>
+      <a class="card" href="/apps/batch/">
+        <p class="card-num"><span>Derived 02</span></p>
+        <h3 class="card-name">Sextant Batch</h3>
+        <p class="card-desc">Hundreds of datasets through the same route — MR, refinement, ligand placement and a refinement-mode review per dataset — presented as a database: sortable statistics, flags for the ones that need a look, and a single export of models and tables.</p>
+        <div class="card-tags"><span class="tag">Many datasets</span><span class="tag">Database view</span></div>
+        <span class="card-open">Open Batch</span>
+      </a>
+      <a class="card" href="/apps/phasing/">
+        <p class="card-num"><span>Derived 03</span></p>
+        <h3 class="card-name">Sextant Phasing</h3>
+        <p class="card-desc">Experimental phasing (SAD) with autonomous decisions: substructure search, hand determination, density modification and a first model through Build — for targets without a search model.</p>
+        <div class="card-tags"><span class="tag">SAD</span><span class="tag">Substructure · hand</span></div>
+        <span class="card-open">Open Phasing</span>
+      </a>
+      <a class="card" href="/apps/beamline/">
+        <p class="card-num"><span>Derived 04</span></p>
+        <h3 class="card-name">Sextant Beamline Summary</h3>
+        <p class="card-desc">The beamtime in one page: every crystal of every puck processed as it is collected — or loaded from the beamline's own autoPROC, XDS or DIALS results — with MR and refinement per crystal and a sortable summary of the whole collection. Load Example simulates a collection.</p>
+        <div class="card-tags"><span class="tag">Live collection</span><span class="tag">Puck · crystal summary</span></div>
+        <span class="card-open">Open Beamline Summary</span>
+      </a>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:1rem">All programs run in the browser, with no account and nothing to install. Also available on request: Refine EM (real-space refinement for cryo-EM), Cloud (pharmacophore probability clouds from fragment ensembles), Active Site and MixedLigands.</p>
+  </div>
+</section>
+
+<!-- 04 SEXTANT FOR CLAUDE -->
+<section class="agent" id="claude">
+  <div class="section-inner">
+    <p class="section-tag">04 · Sextant for Claude</p>
+    <h2 class="section-title">The whole suite as an agent inside Claude</h2>
+    <p class="section-sub">A bundle you add to your own Claude as a skill. Claude then opens the programs for you, reads their outputs, refines on the CPU in its sandbox, and modifies the programs for the analyses you need — with every result labelled by the version that produced it.</p>
+    <div class="agent-grid">
+      <div>
+        <h4>What Claude can do with it</h4>
+        <ul>
+          <li>Open any Sextant program as a page that runs on your GPU, and keep it updated as you work</li>
+          <li>Read logs, Table 1, refinement JSON and MTZ/PDB outputs; compare runs; plot statistics; write the methods paragraph</li>
+          <li>Run Sextant Refine on the CPU inside Claude's sandbox when you attach an MTZ and a model (no browser needed)</li>
+          <li>Change a program for you — a new output column, a different decision rule, a figure style — and publish it as your own version</li>
+        </ul>
+        <h4>Install</h4>
+        <ol>
+          <li>Download <code>sextant-for-claude-0.1.6.zip</code> from the <a href="https://github.com/asgodoy/sextant/releases" target="_blank" rel="noopener">GitHub releases</a> (AGPL-3.0, no registration)</li>
+          <li>In Claude: Settings → Capabilities → Skills → upload the ZIP. In Claude Code: unzip into <code>~/.claude/skills/sextant/</code></li>
+          <li>Ask, in any chat: “open Sextant Refine”, “run the Sextant pipeline on these images”, “refine this model with Sextant on the CPU”, “make Sextant Process also write …”</li>
+        </ol>
+        <div class="agent-actions">
+          <a href="https://github.com/asgodoy/sextant/releases" class="btn-primary" target="_blank" rel="noopener">Download Sextant for Claude</a>
+          <a href="/sextant/claude/README.md" class="btn-ghost">Read the README</a>
+        </div>
+        <p class="agent-note">Requires a Claude plan with custom skills and Chrome or Edge with WebGPU for the browser programs. Claude is a product of Anthropic; Sextant for Claude is published by Echo Life Sciences and is not affiliated with Anthropic.</p>
+      </div>
+      <div class="verbox">
+        <h3>Versions are fixed — modifications are labelled</h3>
+        <p>Every program in the bundle reports the version it was downloaded with, recorded with its SHA-256 in the bundle's manifest. When you or Claude edit a program, the copy is stamped as a <em>User Modified version</em>, and its page header, logs and every output file say so.</p>
+        <table class="vtable">
+          <tr><th>Program</th><th>As downloaded</th><th>After your edits</th></tr>
+          <tr><td>Pipeline</td><td class="mono">0.1.13</td><td class="mod">User Modified version (base 0.1.13)</td></tr>
+          <tr><td>Process</td><td class="mono">0.1.19.2</td><td class="mod">User Modified version (base 0.1.19.2)</td></tr>
+          <tr><td>MR</td><td class="mono">0.1.11.1</td><td class="mod">User Modified version (base 0.1.11.1)</td></tr>
+          <tr><td>Build</td><td class="mono">0.3.3.8</td><td class="mod">User Modified version (base 0.3.3.8)</td></tr>
+          <tr><td>Refine</td><td class="mono">0.2.35.0</td><td class="mod">User Modified version (base 0.2.35.0)</td></tr>
+        </table>
+        <p>So a methods section, a deposition or a colleague can always tell whether a result came from the distributed program or from a modified one. Echo supports the distributed versions; modified versions are yours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 OPEN SOURCE -->
+<section id="open-source">
+  <div class="section-inner">
+    <p class="section-tag">05 · Open source</p>
+    <h2 class="section-title">Read the code, check the evidence, make it yours</h2>
+    <p class="section-sub">Every Sextant program is released with its source code, its specification and the validation record that links each version to the data sets and reference comparisons used to test it.</p>
+    <div class="grid">
+      <a class="card" href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">
+        <p class="card-num"><span>Code</span></p>
+        <h3 class="card-name">Source on GitHub</h3>
+        <p class="card-desc">All programs, the shared modules and the benchmark scripts, under the GNU AGPL-3.0. Releases are archived with a DOI, so a paper can cite the exact version it used.</p>
+        <span class="card-open">Open the repository</span>
+      </a>
+      <a class="card" href="https://github.com/asgodoy/sextant/issues" target="_blank" rel="noopener">
+        <p class="card-num"><span>Benchmarks</span></p>
+        <h3 class="card-name">Test it on your own cases</h3>
+        <p class="card-desc">Run the benchmarks on data sets of your choice, including difficult ones, and report what fails. Results that disagree with the validation record are the most useful bug reports.</p>
+        <span class="card-open">Report a result or a bug</span>
+      </a>
+      <a class="card" href="https://github.com/asgodoy/sextant/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">
+        <p class="card-num"><span>Contribute</span></p>
+        <h3 class="card-name">Pull requests welcome</h3>
+        <p class="card-desc">Improvements, new detector formats and specialised programs are welcome through GitHub. Because Sextant is also offered under a commercial licence, contributors are asked to sign a contributor licence agreement.</p>
+        <span class="card-open">How to contribute</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- REQUIREMENTS / CITE -->
+<section class="cite">
+  <div class="section-inner cite-grid">
+    <div>
+      <h3>Requirements</h3>
+      <ul>
+        <li>Chrome or Edge 113 or newer with WebGPU enabled (any recent NVIDIA, AMD, Apple or Intel GPU; 8 GB of GPU memory recommended for Process)</li>
+        <li>Nothing is installed and nothing is uploaded — files are read from your disk and results are saved back to it</li>
+        <li>Input formats: Eiger HDF5/NeXus, Pilatus CBF, MTZ, structure-factor mmCIF, PDB, mmCIF, restraint CIF (eLBOW, AceDRG, Grade, CCP4 monomer library)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>How to cite</h3>
+      <p>Until the paper is out, cite the software and the version printed in its output:</p>
+      <blockquote>Sextant Pipeline (Sextant Process 0.1.19.2, Sextant MR 0.1.11.1, Sextant Build 0.3.3.8, Sextant Refine 0.2.35.0), Echo Life Sciences, https://www.echolifesciences.com/sextant/</blockquote>
+      <p style="margin-top:0.75rem">Restraint library derived from GeoStd (BSD, Lawrence Berkeley National Laboratory); other third-party components are listed in the <a href="/sextant/licence/">licence and notices</a>. Questions, bugs and feature requests: <a href="mailto:sextant@echolifesciences.com">sextant@echolifesciences.com</a>.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <span class="footer-logo">Echo Life Sciences</span>
+    <span class="footer-copy">© 2025–2026 Echo Life Sciences. Sextant is free and open-source software under the GNU AGPL-3.0.</span>
+    <ul class="footer-links">
+      <li><a href="/sextant/">Sextant</a></li>
+      <li><a href="/lab-tools/">Lab tools</a></li>
+      <li><a href="mailto:licences@echolifesciences.com">Licences</a></li>
+      <li><a href="/sextant/licence/">Licence</a></li>
+      <li><a href="https://github.com/asgodoy/sextant" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

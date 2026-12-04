@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec "/opt/node22/bin/node" "/home/claude/sextant-events-cli/bin/sextant-events" "$@"
