@@ -84,8 +84,8 @@ interfaces (`MR.createGPUBackend`, `RF.makeGPU`) and the page bridge (`window.__
 
 If you use Sextant in published work, please cite:
 
-> Godoy AS. *Sextant: open-source crystallographic software developed by an AI agent and
-> validated against experimental data.* bioRxiv 2026.11.24.768798 (2026).
+> Godoy AS. *Regenerable scientific software: an AI agent builds and
+> validates a macromolecular crystallography suite.* bioRxiv 2026.11.24.768798 (2026).
 > doi:[10.64898/2026.11.24.768798](https://doi.org/10.64898/2026.11.24.768798)
 
 ## Licence
